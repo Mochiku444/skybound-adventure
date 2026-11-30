@@ -1,0 +1,1158 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+<title>Skybound Adventure</title>
+<style>
+:root{
+  --cream:#FFF7EA; --sky:#A8D4F0; --sky-deep:#4E8FC4;
+  --teal:#7FC8BC; --teal-deep:#2E7D74;
+  --sage:#A8D8B9; --sage-deep:#4E9A6A;
+  --crystal:#C9A7EB; --crystal-deep:#8B5FBF;
+  --ink:#2C4A4A; --ink-soft:#5F7A76;
+  --gold:#F2C14E; --heart:#F27D93;
+  --panel:rgba(255,247,234,.97);
+  --shadow:0 10px 28px rgba(44,74,74,.25);
+}
+*{margin:0;padding:0;box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{height:100%;overflow:hidden;background:#A8D4F0;font-family:"Segoe UI",system-ui,-apple-system,Roboto,sans-serif;color:var(--ink)}
+#app{position:fixed;inset:0;height:100dvh;width:100vw}
+canvas#game{position:absolute;inset:0;width:100%;height:100%;display:block;touch-action:none}
+/* ---------- screens ---------- */
+.screen{position:absolute;inset:0;display:none;align-items:center;justify-content:center;padding:calc(env(safe-area-inset-top,0px) + 12px) 12px calc(env(safe-area-inset-bottom,0px) + 12px);z-index:30}
+.screen.on{display:flex}
+.card{background:var(--panel);border:3px solid var(--teal-deep);border-radius:22px;box-shadow:var(--shadow);padding:clamp(15px,3.4vw,26px);width:min(95vw,580px);max-height:100%;overflow-y:auto;text-align:center}
+.card.wide{width:min(96vw,720px)}
+h1{font-size:clamp(30px,8.4vw,50px);font-weight:900;line-height:1.05;letter-spacing:.01em}
+h1 .c1{color:var(--sky-deep)} h1 .c2{color:var(--teal-deep)}
+h2{font-size:clamp(19px,5vw,25px);margin-bottom:6px}
+.tagline{color:var(--ink-soft);font-size:clamp(13px,3.4vw,15.5px);margin:8px 0 14px;line-height:1.45;font-weight:600}
+.btn{display:block;width:100%;margin:8px 0;padding:13px 16px;border-radius:14px;border:2px solid var(--teal-deep);background:linear-gradient(180deg,#fff,var(--cream));color:var(--ink);font-size:clamp(15px,4vw,17.5px);font-weight:800;cursor:pointer;box-shadow:0 4px 0 var(--teal-deep);transition:transform .08s}
+.btn:active{transform:translateY(3px);box-shadow:0 1px 0 var(--teal-deep)}
+.btn.primary{background:linear-gradient(180deg,var(--teal),var(--teal-deep));color:#fff;border-color:#1F5A52;box-shadow:0 4px 0 #1F5A52}
+.btn.skyb{background:linear-gradient(180deg,var(--sky),var(--sky-deep));color:#fff;border-color:#356B96;box-shadow:0 4px 0 #356B96}
+.btn:disabled{opacity:.45;cursor:default;box-shadow:none;transform:none}
+.btn.small{display:inline-block;width:auto;padding:9px 16px;font-size:14px;margin:4px}
+.row{display:flex;gap:8px;justify-content:center;flex-wrap:wrap}
+.wallet{display:flex;gap:7px;justify-content:center;flex-wrap:wrap;margin:4px 0 10px}
+.wchip{background:#fff;border:2px solid var(--teal);border-radius:999px;padding:4px 12px;font-weight:800;font-size:clamp(12.5px,3.2vw,14.5px)}
+.wchip b{color:var(--teal-deep)}
+/* map / lists */
+.irow{display:flex;gap:11px;align-items:center;text-align:left;background:#fff;border:2px solid var(--teal);border-radius:15px;padding:11px 13px;margin:8px 0}
+.irow .ic{font-size:30px;flex:none}
+.irow .inf{flex:1;min-width:0}
+.irow .inf b{font-size:clamp(14px,3.6vw,16px)}
+.irow .inf .sub{display:block;color:var(--ink-soft);font-weight:600;font-size:12.5px;line-height:1.4}
+.irow.locked{opacity:.55;filter:saturate(.55)}
+.irow .go{flex:none}
+.pbar{height:9px;background:#E3EFE9;border-radius:99px;overflow:hidden;margin-top:5px}
+.pbar i{display:block;height:100%;background:linear-gradient(90deg,var(--teal),var(--sky));border-radius:99px}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(128px,1fr));gap:9px;margin-top:6px}
+.acell{background:#fff;border:2px solid var(--crystal);border-radius:14px;padding:10px 6px 8px}
+.acell .ic{font-size:30px}
+.acell .nm{font-weight:900;font-size:12.5px;margin:2px 0}
+.acell .ds{font-size:10.5px;color:var(--ink-soft);font-weight:600;line-height:1.3}
+.acell.locked{opacity:.45;border-color:#CBD8D2;filter:grayscale(.7)}
+.qrow{text-align:left;background:#fff;border:2px solid var(--teal);border-radius:13px;padding:9px 12px;margin:7px 0}
+.qrow b{font-size:clamp(13.5px,3.4vw,15px)}
+.qrow .sub{display:block;color:var(--ink-soft);font-weight:600;font-size:12.5px;line-height:1.4;margin-top:1px}
+.qrow .rw{color:var(--gold);font-weight:900;font-size:12px}
+.qrow.done{opacity:.55}.qrow.done b{text-decoration:line-through}
+.help{text-align:left;font-size:clamp(13px,3.4vw,15px);line-height:1.55}
+.help p{margin:7px 0}.help b{color:var(--teal-deep)}
+.setrow{display:flex;justify-content:space-between;align-items:center;gap:10px;padding:9px 2px;border-bottom:1px dashed var(--teal);font-weight:700;font-size:clamp(13px,3.4vw,15px);text-align:left}
+.seg{display:flex;gap:6px;justify-content:center;margin:6px 0 12px}
+.seg button{flex:1;padding:10px 4px;border-radius:11px;border:2px solid var(--teal-deep);background:#fff;font-weight:800;color:var(--ink-soft);cursor:pointer;font-size:clamp(12px,3.2vw,14.5px)}
+.seg button.sel{background:var(--teal);color:#fff;border-color:var(--teal-deep)}
+.switch{width:52px;height:28px;border-radius:99px;background:#D8E8E2;border:2px solid var(--teal-deep);position:relative;cursor:pointer;flex:none}
+.switch::after{content:"";position:absolute;width:20px;height:20px;border-radius:50%;background:#fff;top:2px;left:3px;transition:left .15s;box-shadow:0 1px 4px rgba(0,0,0,.25)}
+.switch.on{background:var(--teal)} .switch.on::after{left:25px}
+input[type=range]{accent-color:var(--teal-deep);width:110px}
+/* ---------- HUD ---------- */
+#hud{position:absolute;inset:0;pointer-events:none;display:none;z-index:20;padding:calc(env(safe-area-inset-top,0px) + 8px) calc(env(safe-area-inset-right,0px) + 10px) calc(env(safe-area-inset-bottom,0px) + 10px) calc(env(safe-area-inset-left,0px) + 10px)}
+#hud.on{display:block}
+#hud-tl{position:absolute;top:calc(env(safe-area-inset-top,0px) + 8px);left:calc(env(safe-area-inset-left,0px) + 10px);display:flex;flex-direction:column;gap:5px}
+#hearts{font-size:19px;letter-spacing:2px;text-shadow:0 1px 3px rgba(44,74,74,.4)}
+#hud-stats{display:flex;gap:6px;align-items:center}
+.hchip{background:rgba(255,247,234,.92);border:2px solid var(--teal-deep);border-radius:999px;padding:2.5px 10px;font-weight:800;font-size:12.5px}
+#xpwrap{background:rgba(255,247,234,.92);border:2px solid var(--teal-deep);border-radius:999px;padding:3px 10px;font-weight:800;font-size:11.5px;display:flex;align-items:center;gap:7px}
+#xpbar{width:74px;height:8px;background:#DCEAE4;border-radius:99px;overflow:hidden}
+#xpbar i{display:block;height:100%;background:linear-gradient(90deg,var(--crystal),var(--sky-deep));width:0}
+#quest-chip{position:absolute;top:calc(env(safe-area-inset-top,0px) + 8px);left:50%;transform:translateX(-50%);max-width:min(52vw,430px);background:rgba(44,74,74,.82);color:var(--cream);border:2px solid var(--teal);border-radius:13px;padding:6px 13px;font-size:clamp(11.5px,2.9vw,13.5px);font-weight:700;text-align:center;line-height:1.35}
+#quest-chip b{color:var(--gold)}
+#hud-tr{position:absolute;top:calc(env(safe-area-inset-top,0px) + 8px);right:calc(env(safe-area-inset-right,0px) + 10px);display:flex;gap:7px}
+.hbtn{pointer-events:auto;width:43px;height:43px;border-radius:13px;border:2px solid var(--teal-deep);background:rgba(255,247,234,.94);font-size:19px;display:flex;align-items:center;justify-content:center;cursor:pointer;box-shadow:0 3px 7px rgba(44,74,74,.2)}
+.hbtn:active{transform:scale(.93)}
+#prompt{position:absolute;left:50%;bottom:calc(env(safe-area-inset-bottom,0px) + 128px);transform:translateX(-50%);background:rgba(44,74,74,.88);color:#fff;border:2px solid var(--gold);border-radius:999px;padding:7px 17px;font-weight:800;font-size:clamp(12.5px,3.2vw,15px);display:none;white-space:nowrap}
+#prompt.on{display:block}
+/* touch controls */
+#touch{position:absolute;inset:0;pointer-events:none;display:none;z-index:21}
+#touch.on{display:block}
+#stick{position:absolute;left:calc(env(safe-area-inset-left,0px) + 20px);bottom:calc(env(safe-area-inset-bottom,0px) + 24px);width:118px;height:118px;border-radius:50%;background:rgba(255,247,234,.22);border:2.4px solid rgba(255,247,234,.65);pointer-events:auto;touch-action:none}
+#stick-knob{position:absolute;left:50%;top:50%;width:52px;height:52px;border-radius:50%;background:rgba(255,247,234,.9);border:2.4px solid var(--teal-deep);transform:translate(-50%,-50%);box-shadow:0 3px 8px rgba(44,74,74,.3)}
+#btns-r{position:absolute;right:calc(env(safe-area-inset-right,0px) + 16px);bottom:calc(env(safe-area-inset-bottom,0px) + 22px);display:flex;align-items:flex-end;gap:10px;pointer-events:none}
+.abtn{pointer-events:auto;width:56px;height:56px;border-radius:50%;border:2.6px solid var(--teal-deep);background:rgba(255,247,234,.9);font-weight:900;font-size:19px;color:var(--teal-deep);display:flex;align-items:center;justify-content:center;box-shadow:0 4px 9px rgba(44,74,74,.28);touch-action:none;user-select:none;-webkit-user-select:none}
+.abtn.big{width:70px;height:70px;font-size:23px;background:rgba(127,200,188,.92);color:#fff}
+.abtn:active{transform:scale(.92)}
+.abtn.off{opacity:.35}
+.abtn small{font-size:9.5px;display:block;line-height:1}
+/* dialogue + reader */
+#dlg{position:absolute;left:50%;bottom:calc(env(safe-area-inset-bottom,0px) + 14px);transform:translateX(-50%);width:min(94vw,640px);background:var(--panel);border:3px solid var(--teal-deep);border-radius:18px;box-shadow:var(--shadow);padding:14px 17px;z-index:35;display:none}
+#dlg.on{display:block}
+#dlg-name{font-weight:900;color:var(--teal-deep);font-size:clamp(13px,3.4vw,15.5px);margin-bottom:3px}
+#dlg-text{font-size:clamp(13.5px,3.5vw,16px);line-height:1.5;font-weight:600}
+#dlg-next{text-align:right;font-weight:900;color:var(--sky-deep);font-size:12.5px;margin-top:5px}
+/* toasts */
+#toast-col{position:absolute;top:calc(env(safe-area-inset-top,0px) + 84px);left:50%;transform:translateX(-50%);display:flex;flex-direction:column;gap:6px;align-items:center;width:94vw;pointer-events:none;z-index:45}
+.toast{background:rgba(44,74,74,.93);color:var(--cream);border:2px solid var(--teal);padding:8px 16px;border-radius:999px;font-size:clamp(12px,3vw,14.5px);font-weight:700;box-shadow:var(--shadow);text-align:center;max-width:94vw;animation:tin .3s ease-out}
+.toast.gold{border-color:var(--gold);color:#FFE9A8}
+@keyframes tin{from{transform:translateY(-10px);opacity:0}to{transform:translateY(0);opacity:1}}
+#fade{position:absolute;inset:0;background:#1E3A44;opacity:0;pointer-events:none;transition:opacity .5s;z-index:26}
+#dmg{position:absolute;inset:0;pointer-events:none;background:radial-gradient(ellipse at center,transparent 55%,rgba(242,125,147,.45) 100%);opacity:0;z-index:22}
+@media (max-height:430px){ #quest-chip{display:none} #prompt{bottom:calc(env(safe-area-inset-bottom,0px) + 100px)} }
+@media (max-width:600px){ #quest-chip{top:calc(env(safe-area-inset-top,0px) + 58px);max-width:88vw} #toast-col{top:calc(env(safe-area-inset-top,0px) + 122px)} }
+</style>
+</head>
+<body>
+<div id="app">
+  <canvas id="game"></canvas>
+  <div id="fade"></div><div id="dmg"></div>
+
+  <div id="hud">
+    <div id="hud-tl">
+      <div id="hearts">♥♥♥</div>
+      <div id="hud-stats"><span class="hchip">◆ <b id="hud-shards">0</b></span><span id="xpwrap">Lv <b id="hud-lvl">1</b><span id="xpbar"><i></i></span></span></div>
+    </div>
+    <div id="quest-chip"></div>
+    <div id="hud-tr">
+      <div class="hbtn" id="btn-map" title="World map / travel">🗺️</div>
+      <div class="hbtn" id="btn-journal" title="Quest journal">📜</div>
+      <div class="hbtn" id="btn-bag" title="Artifacts & abilities">🎒</div>
+      <div class="hbtn" id="btn-sound" title="Sound">🔊</div>
+      <div class="hbtn" id="btn-pause" title="Pause">⏸</div>
+    </div>
+    <div id="prompt"></div>
+  </div>
+
+  <div id="touch">
+    <div id="stick"><div id="stick-knob"></div></div>
+    <div id="btns-r">
+      <div class="abtn" id="btn-pulse">✦<small>PULSE</small></div>
+      <div class="abtn" id="btn-dash">💨<small>DASH</small></div>
+      <div class="abtn" id="btn-interact">B<small>USE</small></div>
+      <div class="abtn big" id="btn-jump">A<small>JUMP</small></div>
+    </div>
+  </div>
+
+  <div id="dlg"><div id="dlg-name"></div><div id="dlg-text"></div><div id="dlg-next">tap / E ▸</div></div>
+
+  <div class="screen" id="screen-title">
+    <div class="card">
+      <div style="font-size:46px">🏝️</div>
+      <h1>SKYBOUND<br><span class="c1">ADV</span><span class="c2">ENTURE</span></h1>
+      <p class="tagline">The Sky Kingdom vanished a hundred years ago. Its islands still float, its temples still hum — and you are the explorer who will learn why.</p>
+      <div class="wallet" id="wallet-title"></div>
+      <button class="btn primary" id="btn-play">▶ Continue Exploring</button>
+      <button class="btn skyb" id="btn-newgame">✦ New Adventure</button>
+      <div class="row">
+        <button class="btn small" id="btn-how">❓ How to Play</button>
+        <button class="btn small" id="btn-settings">⚙️ Settings</button>
+      </div>
+    </div>
+  </div>
+
+  <div class="screen" id="screen-map">
+    <div class="card wide">
+      <h2>🗺️ The Shattered Sky — World Map</h2>
+      <p class="tagline" style="margin:2px 0 4px">Sail the <b>Skiffin</b>, your little airship, between the islands.</p>
+      <div id="map-body"></div>
+      <button class="btn" id="btn-map-back">← Back</button>
+    </div>
+  </div>
+
+  <div class="screen" id="screen-journal">
+    <div class="card wide">
+      <h2>📜 Quest Journal</h2>
+      <div id="journal-body"></div>
+      <button class="btn" id="btn-journal-back">← Back</button>
+    </div>
+  </div>
+
+  <div class="screen" id="screen-bag">
+    <div class="card wide">
+      <h2>🎒 Explorer's Pack</h2>
+      <h3 style="text-align:left;margin:8px 0 2px">✦ Abilities</h3>
+      <div class="grid" id="ability-grid"></div>
+      <h3 style="text-align:left;margin:14px 0 2px">🏺 Artifacts</h3>
+      <div class="grid" id="artifact-grid"></div>
+      <h3 style="text-align:left;margin:14px 0 2px">📖 Journals of the Sky Kingdom</h3>
+      <div id="lore-list"></div>
+      <button class="btn" id="btn-bag-back">← Back</button>
+    </div>
+  </div>
+
+  <div class="screen" id="screen-how">
+    <div class="card">
+      <h2>❓ How to Play</h2>
+      <div class="help">
+        <p><b>Explore</b> three floating islands. Talk to people, read signs and journals, solve the ancient mechanisms, and recover the lost abilities of the Sky Kingdom.</p>
+        <p>📱 <b>Touch:</b> left stick moves · <b>A</b> jump (hold while falling to glide) · <b>B</b> talk / use / push · <b>💨</b> Wind Dash · <b>✦</b> Crystal Pulse reveals hidden things.</p>
+        <p>⌨️ <b>Keys:</b> WASD/arrows move · Space jump · E interact · Shift dash · Q pulse · mouse drag peeks the camera.</p>
+        <p><b>Falling into the clouds</b> costs one heart and returns you to your last checkpoint flag. Spike crystals sting the same way. Hearts refill at flags and on level-up.</p>
+        <p><b>Abilities</b> are earned at shrines: Double Jump, Crystal Pulse, Glide, Wind Dash — each opens new paths. The airship dock sails you between islands once the way is unlocked.</p>
+      </div>
+      <button class="btn primary" id="btn-how-back">✓ Got it</button>
+    </div>
+  </div>
+
+  <div class="screen" id="screen-settings">
+    <div class="card">
+      <h2>⚙️ Settings</h2>
+      <div class="setrow"><span>Graphics quality</span></div>
+      <div class="seg" id="seg-gfx"><button data-g="low">Low</button><button data-g="med">Medium</button><button data-g="high">High</button></div>
+      <div class="setrow"><span>Music</span><div class="switch" id="sw-music"></div></div>
+      <div class="setrow"><span>Sound effects</span><input type="range" id="rg-sfx" min="0" max="100" value="80"></div>
+      <div class="setrow"><span>Mute all</span><div class="switch" id="sw-mute"></div></div>
+      <div class="setrow"><span>Erase all progress</span><button class="btn small" id="btn-wipe">Erase</button></div>
+      <button class="btn primary" id="btn-settings-back">✓ Done</button>
+    </div>
+  </div>
+
+  <div class="screen" id="screen-pause">
+    <div class="card" style="width:min(92vw,430px)">
+      <h2>⏸ Paused</h2>
+      <p class="tagline" id="pause-info"></p>
+      <button class="btn primary" id="btn-resume">▶ Resume</button>
+      <button class="btn" id="btn-pause-settings">⚙️ Settings</button>
+      <button class="btn" id="btn-quit-title">🏠 Quit to Title</button>
+    </div>
+  </div>
+
+  <div class="screen" id="screen-ending">
+    <div class="card">
+      <div style="font-size:44px">💠</div>
+      <h2>The Sky Heart Beats Again</h2>
+      <p class="tagline" id="ending-text"></p>
+      <div id="ending-stats" class="wallet"></div>
+      <button class="btn primary" id="btn-ending-continue">🌤️ Keep Exploring</button>
+    </div>
+  </div>
+
+  <div id="toast-col"></div>
+</div>
+<script>
+"use strict";
+/* ================= SKYBOUND ADVENTURE ================= */
+const $=id=>document.getElementById(id);
+const clamp=(v,a,b)=>v<a?a:v>b?b:v;
+const lerp=(a,b,t)=>a+(b-a)*t;
+const rnd=(a,b)=>a+Math.random()*(b-a);
+const TAU=Math.PI*2;
+/* ---------------- settings & save ---------------- */
+const SET_KEY="skybound_settings_v1", SAVE_KEY="skybound_save_v1";
+const settings=Object.assign({gfx:"high",music:true,sfx:80,mute:false},JSON.parse(localStorage.getItem(SET_KEY)||"{}"));
+if(!["low","med","high"].includes(settings.gfx))settings.gfx="high";
+function saveSettings(){localStorage.setItem(SET_KEY,JSON.stringify(settings))}
+function freshSave(){return{started:false,island:"meadow",shards:0,xp:0,abilities:{},artifacts:[],journals:[],
+  chests:{},obj:{},puzzles:{},quests:{main:{meadow:0,sanctum:0,citadel:0},side:{meadow:0,sanctum:0,citadel:0}},
+  flags:{},unlocked:{meadow:true,sanctum:false,citadel:false},stormSail:false,ending:false,playSecs:0}}
+let P;
+try{ P=Object.assign(freshSave(),JSON.parse(localStorage.getItem(SAVE_KEY)||"{}"));
+  P.quests=Object.assign(freshSave().quests,P.quests||{}); P.quests.main=Object.assign({meadow:0,sanctum:0,citadel:0},P.quests.main||{});
+  P.quests.side=Object.assign({meadow:0,sanctum:0,citadel:0},P.quests.side||{}); }
+catch(e){ P=freshSave() }
+function saveGame(){ try{localStorage.setItem(SAVE_KEY,JSON.stringify(P))}catch(e){} }
+const level=()=>Math.floor(P.xp/120)+1;
+const xpInto=()=>P.xp%120;
+const hasAb=a=>!!P.abilities[a];
+/* ---------------- audio (synthesized) ---------------- */
+const AU={
+  ctx:null,master:null,windGain:null,fallGain:null,started:false,
+  init(){ if(this.ctx)return; const C=window.AudioContext||window.webkitAudioContext; if(!C)return;
+    this.ctx=new C(); this.master=this.ctx.createGain(); this.master.gain.value=settings.mute?0:1; this.master.connect(this.ctx.destination);
+    const noiseBuf=(sec)=>{ const b=this.ctx.createBuffer(1,this.ctx.sampleRate*sec,this.ctx.sampleRate), d=b.getChannelData(0);
+      for(let i=0;i<d.length;i++)d[i]=Math.random()*2-1; return b };
+    // wind: looped noise -> lowpass, slow LFO on gain
+    const wsrc=this.ctx.createBufferSource(); wsrc.buffer=noiseBuf(2.7); wsrc.loop=true;
+    const wf=this.ctx.createBiquadFilter(); wf.type="lowpass"; wf.frequency.value=420;
+    this.windGain=this.ctx.createGain(); this.windGain.gain.value=0.05;
+    wsrc.connect(wf); wf.connect(this.windGain); this.windGain.connect(this.master); wsrc.start();
+    const lfo=this.ctx.createOscillator(), lg=this.ctx.createGain(); lfo.frequency.value=0.13; lg.gain.value=0.022;
+    lfo.connect(lg); lg.connect(this.windGain.gain); lfo.start();
+    // waterfall: bandpass noise, gain by proximity (set in loop)
+    const fsrc=this.ctx.createBufferSource(); fsrc.buffer=noiseBuf(1.9); fsrc.loop=true;
+    const ff=this.ctx.createBiquadFilter(); ff.type="bandpass"; ff.frequency.value=900; ff.Q.value=0.5;
+    this.fallGain=this.ctx.createGain(); this.fallGain.gain.value=0;
+    fsrc.connect(ff); ff.connect(this.fallGain); this.fallGain.connect(this.master); fsrc.start();
+    this.started=true; this.music(); },
+  resume(){ if(this.ctx&&this.ctx.state==="suspended")this.ctx.resume() },
+  setMute(m){ if(this.master)this.master.gain.value=m?0:1 },
+  setFalls(v){ if(this.fallGain)this.fallGain.gain.setTargetAtTime(clamp(v,0,0.14)*(settings.sfx/100),this.ctx.currentTime,0.2) },
+  tone(fr,dur,type,vol,slide,delay){ if(!this.ctx||settings.mute)return; const t0=this.ctx.currentTime+(delay||0);
+    const o=this.ctx.createOscillator(),g=this.ctx.createGain();
+    o.type=type||"sine"; o.frequency.setValueAtTime(fr,t0); if(slide)o.frequency.exponentialRampToValueAtTime(slide,t0+dur);
+    g.gain.setValueAtTime(0.0001,t0); g.gain.exponentialRampToValueAtTime(vol*(settings.sfx/100),t0+0.015); g.gain.exponentialRampToValueAtTime(0.0001,t0+dur);
+    o.connect(g); g.connect(this.master); o.start(t0); o.stop(t0+dur+0.05); },
+  noise(dur,vol,freq,delay){ if(!this.ctx||settings.mute)return; const t0=this.ctx.currentTime+(delay||0);
+    const len=Math.ceil(this.ctx.sampleRate*dur), buf=this.ctx.createBuffer(1,len,this.ctx.sampleRate), d=buf.getChannelData(0);
+    for(let i=0;i<len;i++)d[i]=(Math.random()*2-1)*(1-i/len);
+    const s=this.ctx.createBufferSource(); s.buffer=buf;
+    const f=this.ctx.createBiquadFilter(); f.type="bandpass"; f.frequency.value=freq||1000; f.Q.value=0.8;
+    const g=this.ctx.createGain(); g.gain.value=vol*(settings.sfx/100);
+    s.connect(f); f.connect(g); g.connect(this.master); s.start(t0); },
+  sfx(n){ if(!this.ctx)return;
+    switch(n){
+      case "click": this.tone(660,.06,"sine",.14,880); break;
+      case "jump": this.tone(300,.14,"sine",.13,560); break;
+      case "djump": this.tone(420,.16,"sine",.14,760); this.noise(.1,.08,1400); break;
+      case "land": this.noise(.06,.12,500); break;
+      case "step": this.noise(.045,.05,rnd(700,900)); break;
+      case "dash": this.noise(.2,.24,1100); this.tone(500,.18,"sine",.07,180); break;
+      case "pulse": this.tone(880,.5,"sine",.16,220); this.tone(1320,.4,"sine",.08,330,.05); break;
+      case "shard": this.tone(1180,.1,"sine",.13,1560); break;
+      case "chime": [784,988,1175].forEach((f,i)=>this.tone(f,.3,"sine",.13,0,i*.08)); break;
+      case "rune": this.tone(523,.35,"sine",.14,1046); break;
+      case "wrong": this.tone(196,.22,"square",.09,147); break;
+      case "solve": [523,659,784,1046,1318].forEach((f,i)=>this.tone(f,.32,"triangle",.15,0,i*.09)); break;
+      case "chest": [392,523,659,784].forEach((f,i)=>this.tone(f,.26,"triangle",.15,0,i*.1)); break;
+      case "hurt": this.tone(220,.18,"sawtooth",.11,110); break;
+      case "splash": this.noise(.3,.2,700); break;
+      case "lever": this.tone(340,.09,"square",.11,220); this.noise(.05,.14,900,.02); break;
+      case "gate": this.noise(.7,.16,240); this.tone(98,.7,"sine",.14,65); break;
+      case "shrine": [659,784,988,1318,1568].forEach((f,i)=>this.tone(f,.5,"sine",.12,0,i*.11)); break;
+      case "thunder": this.noise(.9,.3,140); this.tone(64,.8,"sine",.16,40,.05); break;
+      case "quest": [587,740,880].forEach((f,i)=>this.tone(f,.25,"triangle",.14,0,i*.08)); break;
+    } },
+  music(){ if(!this.ctx)return; const scale=[523.3,587.3,659.3,783.99,880,1046.5]; let i=0;
+    const play=()=>{ if(!settings.music||settings.mute){ this._mt=null; return }
+      const f=scale[Math.floor(Math.abs(Math.sin(i*1.7))*scale.length)]; i++;
+      const t=this.ctx.currentTime, o=this.ctx.createOscillator(), g=this.ctx.createGain();
+      o.type="sine"; o.frequency.value=f;
+      g.gain.setValueAtTime(0.0001,t); g.gain.linearRampToValueAtTime(.038,t+0.06); g.gain.exponentialRampToValueAtTime(0.0001,t+1.6);
+      o.connect(g); g.connect(this.master); o.start(t); o.stop(t+1.7);
+      if(i%3===0){ const o2=this.ctx.createOscillator(), g2=this.ctx.createGain(); o2.type="triangle"; o2.frequency.value=scale[0]/2;
+        g2.gain.setValueAtTime(0.0001,t); g2.gain.linearRampToValueAtTime(.026,t+0.1); g2.gain.exponentialRampToValueAtTime(0.0001,t+2.2);
+        o2.connect(g2); g2.connect(this.master); o2.start(t); o2.stop(t+2.3); }
+      this._mt=setTimeout(play,720); };
+    play(); }
+};
+window.addEventListener("pointerdown",()=>{AU.init();AU.resume()});
+window.addEventListener("keydown",()=>{AU.init();AU.resume()});
+</script>
+<script>
+/* ================= WORLD DATA ================= */
+const ARTIFACTS={
+  sunpetal:{ic:"🌼",name:"Sunpetal Charm",ds:"Woven by Mira's grandmother from petals that never wilt. It still smells of summer rain."},
+  bell:{ic:"🔔",name:"Wayfarer's Bell",ds:"Its ring once guided airships home through fog. On quiet nights, it almost rings by itself."},
+  moonlens:{ic:"🔮",name:"Moonlens of Lio",ds:"A lens ground from a fallen moon-crystal. Held to the eye, the dark stops keeping secrets."},
+  pearl:{ic:"🫧",name:"Tide Pearl",ds:"Formed where a waterfall meets the clouds. Sailors swore it could calm any storm."},
+  crownshard:{ic:"👑",name:"Storm Crown Shard",ds:"One shard of the Sky King's crown, still crackling with the storm that broke it."},
+  skyheart:{ic:"💠",name:"The Sky Heart",ds:"The crystal heart of the Sky Kingdom. It did not stop beating — it was waiting to be found."}
+};
+const JOURNALS={
+  "j-m1":{title:"The Day the Bells Stopped",text:"From the Meadow Chronicle: 'The sky-bells rang at dawn for a hundred years. The morning they did not, the King was already gone, and the great light with him. We keep the runes oiled. We keep the petals counted. Someone will come who can read the sky again.'"},
+  "j-m2":{title:"A Child's Carving",text:"Scratched into the ruin stone, in a child's uneven hand: 'If you are reading this, the islands are still floating, so we did not fall. Good. The King hid the Heart where the storm is loudest, because nobody listens there.'"},
+  "j-s1":{title:"Warden's Log, Lio",text:"'The beam must be bent twice — once upward, once homeward. A crystal that will not turn is just a stone. A warden who will not turn is worse. The dark passage is not empty; it is merely shy. Pulse, and it will show its stepping stones.'"},
+  "j-s2":{title:"The Lever Tablet",text:"Weathered stone, still legible: 'Three levers guard the vault of the Moonlens. Wake them as the deep sings them: the MIDDLE voice first, then the FIRST, then the LAST — for the sea sings low, high, home.'"},
+  "j-c1":{title:"Captain's Last Entry",text:"'The Skiffin is a small ship with a large opinion of herself. If she is ever lost, her heart-bell, her storm-wheel and her sky-anchor will call to whoever carries the King's blessing. Bring them home and she will fly again.' — Capt. Ansel, Stormwatch."},
+  "j-c2":{title:"On the Taking of the Heart",text:"'Do not fear the quiet after you take the Heart. The Kingdom did not die; it held its breath. A hundred years is a long breath, even for the sky. Let it out gently, explorer.'"}
+};
+const ISLAND_INFO={
+  meadow:{name:"Whispering Meadow",ic:"🌿",ds:"Ancient ruins, waterfalls and the last elder of the Meadow Court."},
+  sanctum:{name:"Crystal Sanctum",ic:"🔮",ds:"Glowing crystals, a sleeping beam, and passages that hide from ordinary eyes."},
+  citadel:{name:"Stormwatch Citadel",ic:"⚡",ds:"A storm-lashed fortress. The Sky Heart waits where the thunder is loudest."}
+};
+/* platform helpers: g=ground r=rock ow=one-way mv=moving cl=collapsing pp=pulse-hidden */
+const G=(x,y,w)=>({x,y,w,h:920,k:"g"}), R=(x,y,w,h)=>({x,y,w,h,k:"r"}), OW=(x,y,w)=>({x,y,w,h:16,k:"ow"});
+const MV=(x,y,w,x2,y2,sp,ph)=>({x,y,w,h:16,k:"mv",x2,y2,sp,ph:ph||0,cx:x,cy:y});
+const CL=(x,y,w)=>({x,y,w,h:14,k:"cl",gone:0,shake:0});
+const PP=(x,y)=>({x,y,w:88,h:14,k:"pp",on:0});
+const O=(t,x,y,e)=>Object.assign({t,x,y},e||{});
+const ISLANDS={
+meadow:{ w:4600, theme:"meadow", spawn:{x:120,y:460}, falls:[706], seed:7,
+  platforms:[ G(0,540,720),G(720,570,1080),G(1800,570,700),G(2500,570,300),G(3050,560,900),G(3950,570,650),
+    OW(790,450,150),OW(1010,380,150),OW(1240,450,140),OW(2560,470,160),OW(2780,395,160),OW(3180,430,140),OW(4080,450,150),R(2322,550,24,20) ],
+  doors:[ {id:"gate-runes",x:1748,y:360,w:34,h:210}, {id:"gate-plate",x:2432,y:360,w:34,h:210} ],
+  gusts:[],
+  objects:[
+    O("sign",170,540,{text:"Welcome, explorer! Move with the stick or WASD · jump with A / Space · talk & use with B / E. The flags are checkpoints — touch one and the clouds will bring you back to it."}),
+    O("npc",330,540,{id:"mira",name:"Elder Mira"}),
+    O("journal",620,540,{id:"j-m2"}),
+    O("sign",790,570,{text:"🌺 The meadow wakes in the order it blooms: first the rune by the FALLS, then the rune beneath the OAK, then the rune at the old GATE. Touch them with B / E."}),
+    O("rune",880,570,{id:"rune-falls",label:"Rune of the Falls",group:"meadow-runes"}),
+    O("rune",1180,570,{id:"rune-oak",label:"Rune of the Oak",group:"meadow-runes"}),
+    O("rune",1480,570,{id:"rune-gate",label:"Rune of the Gate",group:"meadow-runes"}),
+    O("petal",860,420),O("petal",1080,350),O("petal",1310,420),O("petal",1900,570),O("petal",3380,560),
+    O("flag",1880,570,{id:"flag-m-plate"}),
+    O("crate",1990,570,{id:"crate-m1"}),
+    O("plate",2260,570,{id:"plate-m1"}),
+    O("artifact",2620,470,{id:"bell"}),
+    O("journal",3240,430,{id:"j-m1"}),
+    O("chest",3220,560,{id:"c-meadow-1",amt:15,xp:40}),
+    O("shrine",3560,560,{ability:"double"}),
+    O("flag",4000,570,{id:"flag-m-dock"}),
+    O("artifact",4130,450,{id:"sunpetal"}),
+    O("dock",4350,570),
+    O("shard",300,460),O("shard",600,460),O("shard",930,398),O("shard",1150,330),O("shard",1400,500),O("shard",2050,500),
+    O("shard",2350,500),O("shard",2620,415),O("shard",2850,345),O("shard",3100,500),O("shard",3700,500),O("shard",4200,500)
+  ]},
+sanctum:{ w:5400, theme:"sanctum", spawn:{x:110,y:460}, falls:[990], seed:21,
+  platforms:[ G(0,540,1000),OW(480,430,140),OW(1030,470,130),OW(1200,540,130),OW(1370,610,130),G(1500,730,1250),
+    G(2750,730,260),PP(3080,700),PP(3260,700),PP(3440,700),G(3520,730,580),G(4150,730,450),
+    OW(4650,640,130),OW(4820,560,130),G(4950,540,450) ],
+  doors:[ {id:"gate-beam",x:2696,y:390,w:34,h:340}, {id:"gate-levers",x:4096,y:390,w:34,h:340} ],
+  gusts:[],
+  objects:[
+    O("dock",140,540),
+    O("sign",240,540,{text:"The Sanctum sleeps in teal dark. The ✦ Crystal Pulse reveals what the dark hides — hidden stones, hidden paths."}),
+    O("npc",380,540,{id:"lio",name:"Warden Lio"}),
+    O("journal",540,430,{id:"j-s1"}),
+    O("brazier",560,540,{id:"br-s1"}),
+    O("shrine",720,540,{ability:"pulse"}),
+    O("flag",220,540,{id:"flag-s-entry"}),
+    O("flag",1580,730,{id:"flag-s-chamber"}),
+    O("brazier",1750,730,{id:"br-s2"}),
+    O("emitter",1640,730),
+    O("crystal",1990,694,{id:"cry-a"}),
+    O("crystal",1990,452,{id:"cry-b"}),
+    O("receptor",2620,452),
+    O("spikes",2150,730,{w:130}),
+    O("flag",3580,730,{id:"flag-s-passage"}),
+    O("brazier",3560,730,{id:"br-s3"}),
+    O("lever",3620,730,{id:"lev-1",label:"First Lever",group:"sanctum-levers"}),
+    O("journal",3700,730,{id:"j-s2"}),
+    O("lever",3800,730,{id:"lev-2",label:"Middle Lever",group:"sanctum-levers"}),
+    O("lever",3980,730,{id:"lev-3",label:"Last Lever",group:"sanctum-levers"}),
+    O("artifact",4350,730,{id:"moonlens"}),
+    O("chest",4480,730,{id:"c-sanctum-1",amt:20,xp:50}),
+    O("artifact",3260,636,{id:"pearl"}),
+    O("shrine",5150,540,{ability:"glide"}),
+    O("shard",300,460),O("shard",650,460),O("shard",1090,420),O("shard",1260,490),O("shard",1440,560),O("shard",1700,660),
+    O("shard",2100,640),O("shard",2500,660),O("shard",2850,660),O("shard",3150,640),O("shard",3700,660),O("shard",4300,660),
+    O("shard",4720,590),O("shard",4890,510),O("shard",5200,470)
+  ]},
+citadel:{ w:6200, theme:"storm", spawn:{x:110,y:460}, falls:[890,4190], seed:42,
+  platforms:[ G(0,540,900),CL(960,540,90),CL(1090,540,90),CL(1220,540,90),G(1300,540,500),OW(560,430,140),
+    OW(1500,450,140),OW(1700,370,140),OW(1900,300,140),R(2100,286,300,26),MV(2450,300,90,2450,168,58,0),
+    OW(2620,180,150),G(2950,240,700),G(3650,240,550) ],
+  doors:[ {id:"gate-runes5",x:3300,y:-100,w:34,h:340} ],
+  gusts:[ {x0:880,x1:1360,dir:-1,power:330}, {x0:1950,x1:2520,dir:1,power:300} ],
+  objects:[
+    O("dock",140,540),
+    O("flag",200,540,{id:"flag-c-dock"}),
+    O("sign",260,540,{text:"⚡ Sound the citadel runes as the old song goes: the BELL, the BANNER, the BLADE, the CROWN, and last the HEART. The storm itself will try to push you — dash through it."}),
+    O("npc",420,540,{id:"captain",name:"Ghost Captain Ansel"}),
+    O("journal",610,430,{id:"j-c1"}),
+    O("shrine",640,540,{ability:"dash"}),
+    O("part",1130,494),O("part",2200,244),O("part",2680,140),
+    O("flag",1380,540,{id:"flag-c-tower"}),
+    O("rune",1450,540,{id:"rune-bell",label:"Rune of the Bell",group:"citadel-runes"}),
+    O("spikes",1560,540,{w:80}),
+    O("rune",1760,370,{id:"rune-banner",label:"Rune of the Banner",group:"citadel-runes"}),
+    O("rune",2220,286,{id:"rune-blade",label:"Rune of the Blade",group:"citadel-runes"}),
+    O("artifact",2560,116,{id:"crownshard"}),
+    O("rune",2680,180,{id:"rune-crown",label:"Rune of the Crown",group:"citadel-runes"}),
+    O("flag",3000,240,{id:"flag-c-top"}),
+    O("rune",3060,240,{id:"rune-heart",label:"Rune of the Heart",group:"citadel-runes"}),
+    O("chest",3750,240,{id:"c-citadel-1",amt:25,xp:60}),
+    O("artifact",3950,240,{id:"skyheart"}),
+    O("journal",4080,240,{id:"j-c2"}),
+    O("shard",300,460),O("shard",700,460),O("shard",1000,478),O("shard",1150,478),O("shard",1450,470),O("shard",1560,398),
+    O("shard",1760,318),O("shard",1980,250),O("shard",2250,238),O("shard",2520,220),O("shard",2700,138),O("shard",3100,190),
+    O("shard",3500,190),O("shard",3900,190)
+  ]}
+};
+const PUZZLE_SEQ={ "meadow-runes":["rune-falls","rune-oak","rune-gate"],
+  "citadel-runes":["rune-bell","rune-banner","rune-blade","rune-crown","rune-heart"],
+  "sanctum-levers":["lev-2","lev-1","lev-3"] };
+const ABILITY_INFO={
+  double:{ic:"🦘",name:"Double Jump",ds:"A second leap in mid-air, blessed by the Meadow shrine."},
+  pulse:{ic:"✦",name:"Crystal Pulse",ds:"A sonar ring of light that reveals hidden platforms and secrets for a few seconds."},
+  glide:{ic:"🪶",name:"Glide",ds:"Hold jump while falling to spread your cloak and drift."},
+  dash:{ic:"💨",name:"Wind Dash",ds:"A burst of storm-wind speed, on the ground or in the air."}
+};
+</script>
+<script>
+/* ================= ENGINE ================= */
+const cv=$("game"), ctx=cv.getContext("2d");
+let VW=0,VH=0,DPR=1;
+function resize(){ const g={low:1,med:1.5,high:2}[settings.gfx]; DPR=Math.min(window.devicePixelRatio||1,g);
+  VW=window.innerWidth; VH=window.innerHeight; cv.width=VW*DPR; cv.height=VH*DPR; }
+window.addEventListener("resize",resize); window.addEventListener("orientationchange",()=>setTimeout(resize,60)); resize();
+
+const PL={x:100,y:400,vx:0,vy:0,w:30,h:44,face:1,ground:false,coyote:0,jbuf:0,djUsed:false,
+  dashT:0,dashCd:0,pulseCd:0,pulseRing:-1,hearts:3,invuln:0,animT:0,stepT:0,plat:null,ghosts:[],dead:false};
+let W=null; // runtime island
+const cam={x:0,y:0,peekX:0,peekY:0};
+let particles=[], dlg=null, uiOpen="title", playing=false, timeNow=0, lastTs=0, gustPush=0;
+
+function objKey(o){ return o.id? P.island+":"+o.id : P.island+"#"+o._i }
+function loadIsland(id,atSpawn){
+  P.island=id; const src=ISLANDS[id];
+  W={ id, def:src, plats:JSON.parse(JSON.stringify(src.platforms)), doors:src.doors.map(d=>({...d,open:0})),
+      objs:src.objects.map((o,i)=>({...o,_i:i})) };
+  // apply persisted object states
+  W.objs.forEach(o=>{ const st=P.obj[objKey(o)]; if(st)Object.assign(o,st); if(o.t==="crystal"&&o.state===undefined)o.state=0;
+    if(o.t==="crate"){ const cs=P.obj[P.island+":"+o.id]; if(cs&&cs.x!==undefined){o.x=cs.x} o.vy=0 } });
+  W.plats.forEach(p=>{ if(p.k==="mv"){p.cx=p.x;p.cy=p.y} });
+  const sp=atSpawn||src.spawn; PL.x=sp.x; PL.y=sp.y; PL.vx=0; PL.vy=0; PL.hearts=3; PL.invuln=0; PL.plat=null;
+  cam.x=clamp(PL.x-VW/2,0,Math.max(0,src.w-VW)); cam.y=clamp(PL.y-VH*0.55,-300,700);
+  traceBeam(); updateHUD(); updateQuestChip(); saveGame();
+}
+function solids(){ const list=[];
+  for(const p of W.plats){ if(p.k==="pp"&&!(p.on>0))continue; if(p.k==="cl"&&p.gone>0)continue; list.push(p) }
+  for(const d of W.doors){ const o=doorOpenAnim(d); if(o<0.985)list.push({x:d.x,y:d.y-o*d.h*0.94,w:d.w,h:d.h,k:"door"}) }
+  return list }
+function doorTarget(d){ if(d.id==="gate-runes")return P.puzzles["meadow-runes"]&&P.puzzles["meadow-runes"].done?1:0;
+  if(d.id==="gate-plate")return W&&W.platePressed?1:0;
+  if(d.id==="gate-beam")return P.puzzles["beam"]&&P.puzzles["beam"].done?1:0;
+  if(d.id==="gate-levers")return P.puzzles["sanctum-levers"]&&P.puzzles["sanctum-levers"].done?1:0;
+  if(d.id==="gate-runes5")return P.puzzles["citadel-runes"]&&P.puzzles["citadel-runes"].done?1:0; return 0 }
+function doorOpenAnim(d){ return d.open||0 }
+/* ---------- XP / progress ---------- */
+function toast(msg,gold){ const t=document.createElement("div"); t.className="toast"+(gold?" gold":""); t.textContent=msg;
+  $("toast-col").appendChild(t); setTimeout(()=>{t.style.opacity="0";t.style.transition="opacity .4s"},2600); setTimeout(()=>t.remove(),3100); }
+function giveXP(n){ const before=level(); P.xp+=n; if(level()>before){ PL.hearts=3; toast("⭐ Level "+level()+" — Explorer! Hearts restored.","gold"); AU.sfx("quest") } saveGame(); updateHUD() }
+function gainShards(n){ P.shards+=n; saveGame(); updateHUD() }
+function islandPct(id){ let done=0; const total=8;
+  if(P.quests.main[id]>=4)done+=2; if(P.quests.side[id]>=2)done+=1;
+  const arts={meadow:["sunpetal","bell"],sanctum:["moonlens","pearl"],citadel:["skyheart","crownshard"]}[id];
+  done+=arts.filter(a=>P.artifacts.includes(a)).length;
+  const ch={meadow:"c-meadow-1",sanctum:"c-sanctum-1",citadel:"c-citadel-1"}[id]; if(P.chests[ch])done+=1;
+  const js={meadow:["j-m1","j-m2"],sanctum:["j-s1","j-s2"],citadel:["j-c1","j-c2"]}[id];
+  done+=js.filter(j=>P.journals.includes(j)).length;
+  return Math.round(done/total*100) }
+function countTaken(type,island){ let n=0; const src=ISLANDS[island||P.island];
+  src.objects.forEach((o,i)=>{ if(o.t!==type)return; const key=o.id? (island||P.island)+":"+o.id : (island||P.island)+"#"+i;
+    if(P.obj[key]&&P.obj[key].taken)n++ }); return n }
+/* ---------- dialogue ---------- */
+function say(lines,onDone){ dlg={lines,i:0,onDone}; renderDlg() }
+function renderDlg(){ if(!dlg){$("dlg").classList.remove("on");return}
+  const L=dlg.lines[dlg.i]; $("dlg-name").textContent=L.name; $("dlg-text").textContent=L.text; $("dlg").classList.add("on") }
+function advanceDlg(){ if(!dlg)return; AU.sfx("click"); dlg.i++;
+  if(dlg.i>=dlg.lines.length){ const f=dlg.onDone; dlg=null; renderDlg(); if(f)f() } else renderDlg() }
+/* ---------- quests ---------- */
+function mainStage(id){ return P.quests.main[id] }
+function objectiveText(){ const id=P.island, s=mainStage(id);
+  const M={ meadow:["Speak with Elder Mira by the ruins","Activate the 3 meadow runes: Falls → Oak → Gate","Claim the blessing at the hill shrine (east)","Board the airship at the east dock","Meadow restored ✓ — sail on when ready"],
+    sanctum:["Speak with Warden Lio","Bend the crystal beam to the receptor (rotate crystals with B/E)","Claim Glide at the far shrine — pulse reveals the hidden path","Buy the Storm Sail at the dock (25 ◆)","Sanctum restored ✓"],
+    citadel:["Claim Wind Dash at the shrine by the dock","Cross the broken bridge to the tower","Sound the 5 runes: Bell → Banner → Blade → Crown → Heart","Take the Sky Heart beyond the rune gate","The Sky Heart is yours ✓"] };
+  return M[id][Math.min(s,4)] }
+function sideText(id){ const s=P.quests.side[id];
+  if(id==="meadow")return s===0?"":s===1?("🌺 Mira's petals: "+countTaken("petal","meadow")+" / 5 gathered — bring them to Mira"):"🌺 Petals delivered ✓";
+  if(id==="sanctum")return s===0?"":s===1?("🔥 Light the 3 braziers for Lio: "+["br-s1","br-s2","br-s3"].filter(b=>P.obj["sanctum:"+b]&&P.obj["sanctum:"+b].lit).length+" / 3"):"🔥 Braziers lit ✓";
+  if(id==="citadel")return s===0?"":s===1?("⚓ Recover the Skiffin's lost parts: "+countTaken("part","citadel")+" / 3"):"⚓ The Skiffin is whole ✓";
+  return "" }
+function updateQuestChip(){ const el=$("quest-chip"); if(!el)return;
+  el.innerHTML="🎯 <b>"+ISLAND_INFO[P.island].name+"</b> — "+objectiveText() }
+</script>
+<script>
+/* ================= INPUT ================= */
+const keys=new Set(); const input={jx:0,jy:0,jumpHeld:false,prevJumpHeld:false};
+window.addEventListener("keydown",e=>{ if(["Space","ArrowUp","ArrowDown","ArrowLeft","ArrowRight"].includes(e.code))e.preventDefault();
+  if(e.repeat)return; keys.add(e.code);
+  if(e.code==="Space"){ PL.jbuf=0.12; input.jumpHeld=true }
+  if(e.code==="KeyE")pressInteract();
+  if(e.code==="ShiftLeft"||e.code==="ShiftRight")tryDash();
+  if(e.code==="KeyQ")tryPulse();
+  if(e.code==="Escape"){ if(dlg)advanceDlg(); else if(playing)togglePause() }
+  if(e.code==="KeyM"&&playing&&!dlg)openScreen("map");
+  if(e.code==="KeyJ"&&playing&&!dlg)openScreen("journal");
+  if(e.code==="KeyI"&&playing&&!dlg)openScreen("bag");
+});
+window.addEventListener("keyup",e=>{ keys.delete(e.code); if(e.code==="Space")input.jumpHeld=false });
+/* joystick */
+(function(){ const st=$("stick"),knob=$("stick-knob"); let pid=null;
+  const setKnob=(dx,dy)=>{ knob.style.transform=`translate(calc(-50% + ${dx}px),calc(-50% + ${dy}px))` };
+  st.addEventListener("pointerdown",e=>{ pid=e.pointerId; try{ st.setPointerCapture(pid) }catch(err){} move(e) });
+  st.addEventListener("pointermove",e=>{ if(e.pointerId===pid)move(e) });
+  const end=e=>{ if(e.pointerId===pid){ pid=null; input.jx=0; input.jy=0; setKnob(0,0) } };
+  st.addEventListener("pointerup",end); st.addEventListener("pointercancel",end);
+  function move(e){ const r=st.getBoundingClientRect(), cx=r.left+r.width/2, cy=r.top+r.height/2;
+    let dx=e.clientX-cx, dy=e.clientY-cy; const m=Math.hypot(dx,dy), max=r.width/2-6;
+    if(m>max){ dx*=max/m; dy*=max/m } setKnob(dx,dy); input.jx=clamp(dx/(max*0.72),-1,1); input.jy=clamp(dy/(max*0.72),-1,1); if(Math.abs(input.jx)<0.14)input.jx=0 }
+})();
+/* touch buttons */
+function bindBtn(id,down,up){ const el=$(id); el.addEventListener("pointerdown",e=>{ e.preventDefault(); down() });
+  if(up){ el.addEventListener("pointerup",up); el.addEventListener("pointercancel",up); el.addEventListener("pointerleave",up) } }
+bindBtn("btn-jump",()=>{ PL.jbuf=0.12; input.jumpHeld=true },()=>{ input.jumpHeld=false });
+bindBtn("btn-interact",()=>pressInteract());
+bindBtn("btn-dash",()=>tryDash());
+bindBtn("btn-pulse",()=>tryPulse());
+$("dlg").addEventListener("pointerdown",()=>advanceDlg());
+/* mouse camera peek */
+(function(){ let drag=null;
+  cv.addEventListener("pointerdown",e=>{ if(e.pointerType==="mouse")drag={x:e.clientX,y:e.clientY} });
+  window.addEventListener("pointermove",e=>{ if(drag){ cam.peekX=clamp((e.clientX-drag.x)*0.6,-170,170); cam.peekY=clamp((e.clientY-drag.y)*0.6,-110,110) } });
+  window.addEventListener("pointerup",()=>{ drag=null });
+})();
+/* ================= ACTIONS ================= */
+function pressInteract(){ if(!playing)return; if(dlg){ advanceDlg(); return } if(uiOpen)return; tryInteract() }
+function tryDash(){ if(!playing||uiOpen||dlg||!hasAb("dash"))return;
+  if(PL.dashCd>0||PL.dashT>0)return; PL.dashT=0.16; PL.dashCd=0.85;
+  PL.dashDir=(input.jx!==0?Math.sign(input.jx):(keys.has("KeyA")||keys.has("ArrowLeft")?-1:keys.has("KeyD")||keys.has("ArrowRight")?1:PL.face));
+  AU.sfx("dash") }
+function tryPulse(){ if(!playing||uiOpen||dlg||!hasAb("pulse"))return;
+  if(PL.pulseCd>0)return; PL.pulseCd=1.1; PL.pulseRing=0; AU.sfx("pulse");
+  for(const p of W.plats){ if(p.k!=="pp")continue; const cx=p.x+p.w/2, cy=p.y;
+    if(Math.hypot(cx-(PL.x+PL.w/2),cy-(PL.y+PL.h/2))<430)p.on=6 } }
+/* ================= PHYSICS & UPDATE ================= */
+function rectsOverlap(a,b){ return a.x<b.x+b.w&&a.x+a.w>b.x&&a.y<b.y+b.h&&a.y+a.h>b.y }
+function update(dt){ timeNow+=dt; P.playSecs+=dt;
+  const S=solids();
+  /* movers */
+  for(const p of W.plats){ if(p.k!=="mv")continue; const L=Math.hypot(p.x2-p.x,p.y2-p.y)||1;
+    const ux=(p.x2-p.x)/L, uy=(p.y2-p.y)/L; let s=((timeNow*p.sp+(p.ph||0))%(2*L)); if(s<0)s+=2*L; const d=s<L?s:2*L-s;
+    const nx=p.x+ux*d, ny=p.y+uy*d; p.dx=nx-p.cx; p.dy=ny-p.cy; p.cx=nx; p.cy=ny }
+  /* carry by platform */
+  if(PL.plat&&(PL.plat.k==="mv")){ PL.x+=PL.plat.dx||0; PL.y+=PL.plat.dy||0 }
+  /* collapse timers */
+  for(const p of W.plats){ if(p.k!=="cl")continue;
+    if(p.gone>0){ p.gone-=dt; if(p.gone<=0){p.gone=0;p.shake=0} }
+    else if(PL.plat===p){ p.shake+=dt; if(p.shake>0.55){ p.gone=1.7; p.shake=0; AU.sfx("splash") } } }
+  for(const p of W.plats)if(p.k==="pp"&&p.on>0)p.on-=dt;
+  /* doors */
+  for(const d of W.doors){ const tg=doorTarget(d); const before=d.open; d.open=clamp(d.open+(tg-d.open)*Math.min(1,dt*1.6),0,1);
+    if(tg===1&&before<0.05&&d.open>=0.05)AU.sfx("gate") }
+  /* input direction */
+  let dir=input.jx; if(keys.has("KeyA")||keys.has("ArrowLeft"))dir=-1; if(keys.has("KeyD")||keys.has("ArrowRight"))dir=1;
+  if(dir!==0)PL.face=dir;
+  const SPEED=302;
+  /* gusts */
+  gustPush=0; if(W.def.gusts)for(const gz of W.def.gusts){ if(PL.x>gz.x0&&PL.x<gz.x1){
+    const ph=Math.sin(timeNow*0.9+gz.x0); if(ph>0.15)gustPush=gz.dir*gz.power*ph } }
+  /* dash / horizontal */
+  if(PL.dashT>0){ PL.dashT-=dt; PL.vx=PL.dashDir*980; PL.vy=0;
+    PL.ghosts.push({x:PL.x,y:PL.y,face:PL.face,life:0.28}); if(PL.ghosts.length>10)PL.ghosts.shift() }
+  else { const acc=PL.ground?2500:1700; const gliding=hasAb("glide")&&input.jumpHeld&&PL.vy>40&&!PL.ground;
+    const tgt=gliding? PL.face*335 : dir*SPEED;
+    if(dir!==0||gliding)PL.vx+=clamp(tgt-PL.vx,-acc*dt,acc*dt);
+    else PL.vx-=clamp(PL.vx,-(PL.ground?2600:300)*dt,(PL.ground?2600:300)*dt);
+    PL.vx+=gustPush*dt*(PL.ground?0.35:1);
+    /* gravity */
+    PL.vy+=1900*dt; if(gliding)PL.vy=Math.min(PL.vy,96); if(PL.vy>980)PL.vy=980 }
+  PL.dashCd=Math.max(0,PL.dashCd-dt); PL.pulseCd=Math.max(0,PL.pulseCd-dt); PL.invuln=Math.max(0,PL.invuln-dt);
+  if(PL.pulseRing>=0){ PL.pulseRing+=dt*2.6; if(PL.pulseRing>1.4)PL.pulseRing=-1 }
+  /* jump */
+  PL.jbuf-=dt; PL.coyote-=dt;
+  if(PL.jbuf>0){ if(PL.ground||PL.coyote>0){ PL.vy=-772; PL.ground=false; PL.coyote=0; PL.jbuf=0; AU.sfx("jump") }
+    else if(!PL.djUsed&&hasAb("double")){ PL.vy=-724; PL.djUsed=true; PL.jbuf=0; AU.sfx("djump"); burst(PL.x+15,PL.y+44,6,"#C9A7EB") } }
+  if(input.prevJumpHeld&&!input.jumpHeld&&PL.vy<-300)PL.vy=-300;
+  input.prevJumpHeld=input.jumpHeld;
+  /* integrate X */
+  const wasGround=PL.ground;
+  PL.x+=PL.vx*dt; PL.x=clamp(PL.x,4,W.def.w-PL.w-4);
+  let pr={x:PL.x,y:PL.y,w:PL.w,h:PL.h};
+  for(const s of S){ if(s.k==="ow"||s.k==="mv"||s.k==="pp"||s.k==="cl")continue; const sr={x:s.cx!==undefined?s.cx:s.x,y:s.cy!==undefined?s.cy:s.y,w:s.w,h:s.h};
+    if(rectsOverlap(pr,sr)){ if(PL.vx>0)PL.x=sr.x-PL.w; else if(PL.vx<0)PL.x=sr.x+sr.w; pr.x=PL.x } }
+  /* integrate Y */
+  const prevBottom=PL.y+PL.h; PL.y+=PL.vy*dt; pr={x:PL.x,y:PL.y,w:PL.w,h:PL.h};
+  let landed=null;
+  for(const s of S){ const sr={x:s.cx!==undefined?s.cx:s.x,y:s.cy!==undefined?s.cy:s.y,w:s.w,h:s.h};
+    const oneWay=(s.k==="ow"||s.k==="mv"||s.k==="pp"||s.k==="cl");
+    if(oneWay){ if(input.jy>0.55||keys.has("KeyS")||keys.has("ArrowDown"))continue;
+      if(PL.vy>=0&&prevBottom<=sr.y+3&&pr.y+pr.h>=sr.y&&pr.x+pr.w>sr.x+2&&pr.x<sr.x+sr.w-2){ PL.y=sr.y-PL.h; landed=s } continue }
+    if(rectsOverlap(pr,sr)){ if(PL.vy>=0&&prevBottom<=sr.y+14){ PL.y=sr.y-PL.h; landed=s } else if(PL.vy<0){ PL.y=sr.y+sr.h; PL.vy=0 } pr.y=PL.y } }
+  if(landed){ if(!wasGround&&PL.vy>260)AU.sfx("land"); PL.vy=0; PL.ground=true; PL.coyote=0.1; PL.djUsed=false; PL.plat=landed }
+  else { /* the crate's top is standable — hop on and over it */
+    const c0=W.objs.find(o=>o.t==="crate");
+    if(c0&&PL.vy>=0&&prevBottom<=c0.y-38+4&&PL.y+PL.h>=c0.y-38&&PL.x+PL.w>c0.x+2&&PL.x<c0.x+36){ PL.y=c0.y-38-PL.h; PL.vy=0; PL.ground=true; PL.coyote=0.1; PL.djUsed=false; PL.plat=null }
+    else { if(wasGround)PL.coyote=0.1; PL.ground=false; PL.plat=null } }
+  /* crate */
+  updateCrate(dt,S);
+  /* animation & steps */
+  PL.animT+=dt*(PL.ground&&Math.abs(PL.vx)>30?Math.abs(PL.vx)/46:2);
+  if(PL.ground&&Math.abs(PL.vx)>40){ PL.stepT-=dt*Math.abs(PL.vx)/300; if(PL.stepT<=0){ PL.stepT=0.34; AU.sfx("step") } }
+  /* hazards & falls */
+  if(PL.invuln<=0)for(const o of W.objs){ if(o.t!=="spikes")continue; const sr={x:o.x+7,y:o.y-13,w:(o.w||90)-14,h:13};
+    if(rectsOverlap(pr,sr)){ hurt(1); PL.vy=-430; PL.vx=(PL.x+15<(o.x+(o.w||90)/2)?-1:1)*190; break } }
+  if(PL.y>1180){ PL.hearts--; AU.sfx("splash"); flashDmg();
+    if(PL.hearts<=0){ PL.hearts=3; toast("☁️ The clouds catch you and set you down gently.") }
+    respawn() }
+  /* flags (checkpoints) */
+  for(const o of W.objs){ if(o.t!=="flag")continue;
+    if(Math.abs((PL.x+15)-(o.x+10))<52&&Math.abs((PL.y+22)-o.y)<70&&P.flags[P.island]!==o.id){
+      P.flags[P.island]=o.id; PL.hearts=3; AU.sfx("chime"); toast("🚩 Checkpoint — "+ISLAND_INFO[P.island].name);
+      if(P.island==="citadel"&&o.id==="flag-c-tower"&&mainStage("citadel")===1){ P.quests.main.citadel=2; toast("🎯 Quest: sound the 5 storm runes"); updateQuestChip() }
+      saveGame(); updateHUD() } }
+  /* pressure plate */
+  W.platePressed=false;
+  const plate=W.objs.find(o=>o.t==="plate"), crate=W.objs.find(o=>o.t==="crate");
+  if(plate){ const onX=r=>r.x+r.w>plate.x-4&&r.x<plate.x+56;
+    if(crate&&onX({x:crate.x,w:38})&&Math.abs((crate.y)-(plate.y))<16)W.platePressed=true;
+    if(onX({x:PL.x,w:PL.w})&&Math.abs((PL.y+PL.h)-plate.y)<12)W.platePressed=true;
+    plate.on=W.platePressed }
+  /* pickups */
+  const pcx=PL.x+15, pcy=PL.y+22;
+  for(const o of W.objs){ if(o.taken)continue; const ox=o.x+(o.t==="shard"?10:16), oy=o.y-(o.t==="shard"?26:16);
+    const d=Math.hypot(pcx-ox,pcy-oy);
+    if(o.t==="shard"&&d<36){ o.taken=true; P.obj[objKey(o)]={taken:true}; gainShards(1); giveXP(2); AU.sfx("shard"); burst(ox,oy,5,"#F2C14E") }
+    else if(o.t==="petal"&&d<36){ o.taken=true; P.obj[objKey(o)]={taken:true}; AU.sfx("chime"); burst(ox,oy,6,"#F6A8C1");
+      toast("🌺 Sunpetal gathered ("+countTaken("petal","meadow")+" / 5)") }
+    else if(o.t==="part"&&d<38){ o.taken=true; P.obj[objKey(o)]={taken:true}; AU.sfx("chime"); burst(ox,oy,6,"#A8D4F0");
+      toast("⚓ A lost part of the Skiffin ("+countTaken("part","citadel")+" / 3)") }
+    else if(o.t==="artifact"&&d<42){ o.taken=true; P.obj[objKey(o)]={taken:true}; P.artifacts.push(o.id); giveXP(25); AU.sfx("shrine"); burst(ox,oy,14,"#C9A7EB");
+      toast("🏺 Artifact found: "+ARTIFACTS[o.id].name,"gold");
+      if(o.id==="skyheart"){ P.quests.main.citadel=4; P.ending=true; giveXP(50); updateQuestChip(); saveGame();
+        setTimeout(()=>{ if(playing)showEnding() },1100) } saveGame() }
+    else if(o.t==="journal"&&d<38){ o.taken=true; P.obj[objKey(o)]={taken:true}; P.journals.push(o.id); giveXP(5); AU.sfx("chime");
+      say([{name:"📖 "+JOURNALS[o.id].title,text:JOURNALS[o.id].text}]); saveGame() } }
+  /* nearest interactable */
+  W.near=null; let nd=1e9;
+  for(const o of W.objs){ if(!INTERACT[o.t]||o.taken)continue; if(o.t==="chest"&&P.chests[o.id])continue;
+    if(o.t==="shrine"&&hasAb(o.ability))continue; if(o.t==="brazier"&&o.lit)continue;
+    const d=Math.hypot(pcx-(o.x+16),pcy-o.y); if(d<70&&d<nd){ nd=d; W.near=o } }
+  const pr2=$("prompt");
+  if(W.near&&!dlg){ pr2.textContent=(("ontouchstart"in window)?"B — ":"E — ")+promptFor(W.near); pr2.classList.add("on") } else pr2.classList.remove("on");
+  /* camera */
+  const tx=clamp(PL.x+15-VW/2+cam.peekX,0,Math.max(0,W.def.w-VW));
+  const ty=clamp(PL.y+22-VH*0.56+cam.peekY,-300,720);
+  cam.x=lerp(cam.x,tx,1-Math.pow(0.0015,dt)); cam.y=lerp(cam.y,ty,1-Math.pow(0.0015,dt));
+  if(!draggingMouse){ cam.peekX*=Math.pow(0.25,dt); cam.peekY*=Math.pow(0.25,dt) }
+  /* waterfall ambience */
+  let fd=1e9; for(const fx of W.def.falls)fd=Math.min(fd,Math.abs(pcx-fx)); AU.setFalls(clamp(1-fd/620,0,1)*0.9);
+  updateParticles(dt); ambientParticles(dt);
+  for(const g of PL.ghosts){ g.life-=dt } PL.ghosts=PL.ghosts.filter(g=>g.life>0);
+  if(Math.floor(P.playSecs)%20===0)saveGame();
+}
+let draggingMouse=false;
+window.addEventListener("pointerdown",e=>{ if(e.pointerType==="mouse")draggingMouse=true });
+window.addEventListener("pointerup",()=>{ draggingMouse=false });
+function updateCrate(dt,S){ const c=W.objs.find(o=>o.t==="crate"); if(!c)return;
+  c.vy=(c.vy||0)+1900*dt; let ny=c.y+c.vy*dt; // c.y = bottom of crate
+  let landedY=null; const cr={x:c.x,y:ny-38,w:38,h:38};
+  for(const s of S){ if(s.k==="ow"||s.k==="mv"||s.k==="pp"||s.k==="cl")continue; const sr={x:s.x,y:s.y,w:s.w,h:s.h};
+    if(rectsOverlap(cr,sr)&&c.vy>=0){ landedY=sr.y; break } }
+  if(landedY!==null){ c.y=landedY; c.vy=0 } else c.y=ny;
+  if(c.y>1180){ c.y=570; c.x=1990 }
+  /* push */
+  const box={x:c.x,y:c.y-38,w:38,h:38}; const pr={x:PL.x,y:PL.y,w:PL.w,h:PL.h};
+  if(rectsOverlap(pr,box)&&PL.ground){ const dirn=(PL.x+15<c.x+19)?1:-1; const shift=(dirn>0?(box.x+box.w-pr.x-pr.w)*-1:(pr.x-(box.x))*-1);
+    const amt=dirn>0?(pr.x+pr.w-box.x):(box.x+box.w-pr.x);
+    const test={x:c.x+dirn*amt,y:c.y-38,w:38,h:38}; let blocked=false;
+    for(const s of S){ if(s.k==="ow"||s.k==="mv"||s.k==="pp"||s.k==="cl")continue; if(rectsOverlap(test,{x:s.x,y:s.y,w:s.w,h:s.h})){blocked=true;break} }
+    if(!blocked&&amt>0&&amt<26){ c.x+=dirn*amt; P.obj[P.island+":"+c.id]={x:c.x}; }
+    else { PL.x=dirn>0?box.x-PL.w:box.x+box.w } } }
+function hurt(n){ if(PL.invuln>0)return; PL.hearts-=n; PL.invuln=1.1; AU.sfx("hurt"); flashDmg(); updateHUD();
+  if(PL.hearts<=0){ PL.hearts=3; toast("☁️ The clouds catch you and set you down gently."); respawn() } }
+function flashDmg(){ const d=$("dmg"); d.style.transition="none"; d.style.opacity="1"; requestAnimationFrame(()=>{ d.style.transition="opacity .5s"; d.style.opacity="0" }) }
+function respawn(){ let sx=W.def.spawn.x, sy=W.def.spawn.y; const fid=P.flags[P.island];
+  if(fid){ const f=W.objs.find(o=>o.t==="flag"&&o.id===fid); if(f){ sx=f.x-4; sy=f.y-PL.h-2 } }
+  PL.x=sx; PL.y=sy; PL.vx=0; PL.vy=0; PL.invuln=1.4; cam.x=clamp(PL.x-VW/2,0,Math.max(0,W.def.w-VW)); cam.y=clamp(PL.y-VH*0.55,-300,700) }
+/* particles */
+function burst(x,y,n,color){ const cap=settings.gfx==="low"?60:settings.gfx==="med"?130:220; if(particles.length>cap)return;
+  for(let i=0;i<n;i++){ const a=rnd(0,TAU), sp=rnd(40,190); particles.push({x,y,vx:Math.cos(a)*sp,vy:Math.sin(a)*sp-50,life:rnd(.35,.8),t:0,color,size:rnd(2,4.4),kind:"spark"}) } }
+function ambientParticles(dt){ const cap=settings.gfx==="low"?26:settings.gfx==="med"?52:90; if(particles.length>=cap)return;
+  const theme=W.def.theme; const rate=theme==="storm"?26:8;
+  if(Math.random()<rate*dt){ const x=cam.x+rnd(-40,VW+40), y=cam.y+rnd(-20,VH*0.7);
+    if(theme==="storm")particles.push({x,y:y-30,vx:rnd(160,260),vy:rnd(330,430),life:1.4,t:0,color:"rgba(190,220,245,.75)",size:rnd(1.2,2.2),kind:"rain"});
+    else if(theme==="sanctum")particles.push({x,y,vx:rnd(-8,8),vy:rnd(-16,-6),life:rnd(2,4),t:0,color:"rgba(160,240,225,.8)",size:rnd(1.4,3),kind:"mote"});
+    else particles.push({x,y,vx:rnd(-16,-6),vy:rnd(4,14),life:rnd(2.5,4.5),t:0,color:Math.random()<0.5?"rgba(255,255,255,.85)":"rgba(246,168,193,.8)",size:rnd(1.6,3.2),kind:"petal"}) } }
+function updateParticles(dt){ for(const p of particles){ p.t+=dt; p.x+=p.vx*dt; p.y+=p.vy*dt; if(p.kind==="spark")p.vy+=300*dt }
+  particles=particles.filter(p=>p.t<p.life) }
+</script>
+<script>
+/* ================= INTERACTIONS & PUZZLES ================= */
+const INTERACT={sign:1,npc:1,chest:1,shrine:1,rune:1,lever:1,crystal:1,dock:1,brazier:1};
+function promptFor(o){ switch(o.t){
+  case "sign": return "Read the sign"; case "npc": return "Talk to "+o.name; case "chest": return "Open the chest";
+  case "shrine": return "Commune — gain "+ABILITY_INFO[o.ability].name; case "rune": return "Touch the "+o.label;
+  case "lever": return "Pull the "+o.label; case "crystal": return "Rotate the crystal"; case "dock": return "Board the Skiffin";
+  case "brazier": return "Light the brazier"; default: return "Use" } }
+function tryInteract(){ const o=W.near; if(!o)return;
+  switch(o.t){
+    case "sign": say([{name:"🪧 Sign",text:o.text}]); AU.sfx("click"); break;
+    case "npc": npcTalk(o.id); break;
+    case "chest": P.chests[o.id]=true; gainShards(o.amt); giveXP(o.xp); AU.sfx("chest"); burst(o.x+16,o.y-14,12,"#F2C14E");
+      toast("🎁 Chest! +"+o.amt+" ◆ and +"+o.xp+" XP","gold"); saveGame(); break;
+    case "shrine": P.abilities[o.ability]=true; AU.sfx("shrine"); burst(o.x+16,o.y-30,18,"#C9A7EB");
+      toast("✦ Ability learned: "+ABILITY_INFO[o.ability].name+"!","gold"); giveXP(20);
+      if(o.ability==="double"&&mainStage("meadow")===2){ P.quests.main.meadow=3; toast("🎯 Quest: board the airship at the east dock") }
+      if(o.ability==="glide"&&mainStage("sanctum")===2){ P.quests.main.sanctum=3; toast("🎯 Quest: buy the Storm Sail at the dock (25 ◆)") }
+      if(o.ability==="dash"&&mainStage("citadel")===0){ P.quests.main.citadel=1; toast("🎯 Quest: cross the broken bridge") }
+      if(o.ability==="pulse")toast("✦ Pulse reveals hidden platforms nearby — try it in the dark passage ahead");
+      refreshAbilityBtns(); updateQuestChip(); saveGame(); break;
+    case "rune": case "lever": seqInteract(o); break;
+    case "crystal": o.state=((o.state||0)+1)%4; P.obj[objKey(o)]={state:o.state}; AU.sfx("lever"); AU.sfx("chime"); traceBeam(); saveGame(); break;
+    case "brazier": o.lit=true; P.obj[objKey(o)]={lit:true}; AU.sfx("chest"); burst(o.x+14,o.y-20,10,"#F6A8C1");
+      toast("🔥 Brazier lit ("+["br-s1","br-s2","br-s3"].filter(b=>P.obj["sanctum:"+b]&&P.obj["sanctum:"+b].lit).length+" / 3)"); saveGame(); break;
+    case "dock": dockInteract(); break;
+  } }
+function seqInteract(o){ const g=o.group; P.puzzles[g]=P.puzzles[g]||{progress:0,done:false}; const pz=P.puzzles[g];
+  if(pz.done){ toast("It hums softly, already awake."); return }
+  const seq=PUZZLE_SEQ[g], expected=seq[pz.progress];
+  if(o.id===expected){ pz.progress++; o.lit=true; P.obj[P.island+":"+o.id]={lit:true};
+    AU.sfx(o.t==="lever"?"lever":"rune"); burst(o.x+16,o.y-24,8,"#A8D4F0");
+    toast((o.t==="lever"?"🕹️ ":"✦ ")+o.label+" — "+pz.progress+" / "+seq.length);
+    if(pz.progress>=seq.length){ pz.done=true; onSeqDone(g) } }
+  else { pz.progress=0; for(const id of seq){ if(P.obj[P.island+":"+id])P.obj[P.island+":"+id].lit=false;
+      const oo=W.objs.find(x=>x.id===id); if(oo)oo.lit=false }
+    AU.sfx("wrong"); toast("The song falters — begin again from the first.") }
+  updateQuestChip(); saveGame() }
+function onSeqDone(g){ giveXP(30); AU.sfx("solve");
+  if(g==="meadow-runes"){ toast("🌿 The rune gate grinds open!","gold"); if(mainStage("meadow")===1)P.quests.main.meadow=2 }
+  if(g==="sanctum-levers")toast("🔮 The vault door slides open!","gold");
+  if(g==="citadel-runes"){ toast("⚡ The storm gate opens — the Heart is near!","gold"); if(mainStage("citadel")===2)P.quests.main.citadel=3 }
+  updateQuestChip(); saveGame() }
+/* crystal beam */
+function traceBeam(){ if(!W||W.id!=="sanctum"){ return }
+  const crys=W.objs.filter(o=>o.t==="crystal");
+  let x=1672,y=694,dx=1,dy=0; const segs=[]; let solved=false;
+  for(let s=0;s<6;s++){ let best=null,bd=1e9;
+    for(const c of crys){ const rx=c.x-x, ry=c.y-y, along=rx*dx+ry*dy, perp=Math.abs(rx*(-dy)+ry*dx);
+      if(along>10&&perp<30&&along<bd){ bd=along; best=c } }
+    const rx=2620-x, ry=452-y, ra=rx*dx+ry*dy, rp=Math.abs(rx*(-dy)+ry*dx); const recD=(ra>10&&rp<30)?ra:1e9;
+    if(recD<bd){ segs.push([x,y,x+dx*recD,y+dy*recD]); solved=true; break }
+    if(best){ const nx=x+dx*bd, ny=y+dy*bd; segs.push([x,y,nx,ny]); x=nx; y=ny;
+      const st=best.state||0; if(st===3)break;
+      if(st===1){ const ndx=-dy, ndy=-dx; dx=ndx; dy=ndy } else if(st===2){ const ndx=dy, ndy=dx; dx=ndx; dy=ndy } }
+    else { segs.push([x,y,x+dx*1500,y+dy*1500]); break } }
+  W.beamSegs=segs; W.beamSolved=solved;
+  if(solved&&!(P.puzzles["beam"]&&P.puzzles["beam"].done)){ P.puzzles["beam"]={done:true}; giveXP(30);
+    AU.sfx("solve"); toast("🔮 The beam sings home — the sanctum door opens!","gold");
+    if(mainStage("sanctum")===1)P.quests.main.sanctum=2; updateQuestChip(); saveGame() } }
+/* NPCs */
+function npcTalk(id){
+  if(id==="mira"){ const m=mainStage("meadow"), s=P.quests.side.meadow, petals=countTaken("petal","meadow");
+    if(m===0){ say([{name:"Elder Mira",text:"Well now. Boots on my island, and the sky-bells silent a hundred years. You have the look of the old explorers, child."},
+      {name:"Elder Mira",text:"The Meadow's rune gate sleeps. Wake the three runes in the order the meadow blooms — falls, oak, gate — and the hill shrine will give you its blessing. Then… perhaps my grandmother's stories were true."}],
+      ()=>{ P.quests.main.meadow=1; AU.sfx("quest"); toast("🎯 New quest: wake the meadow runes"); updateQuestChip(); saveGame() }) }
+    else if(s===0){ say([{name:"Elder Mira",text:"One more thing, explorer. My sunpetals blew away in the last storm — five of them, scattered on the ledges. Gather them for an old woman?"}],
+      ()=>{ P.quests.side.meadow=1; AU.sfx("quest"); toast("🌺 Side quest: gather 5 sunpetals for Mira"); saveGame() }) }
+    else if(s===1){ if(petals>=5){ say([{name:"Elder Mira",text:"All five! And not a petal bruised. Take these shards, and my blessing — the sky provides for kind hands."}],
+        ()=>{ P.quests.side.meadow=2; gainShards(10); giveXP(40); AU.sfx("quest"); toast("🌺 Side quest complete! +10 ◆, +40 XP","gold"); saveGame() }) }
+      else say([{name:"Elder Mira",text:"The petals are pale pink and fond of high ledges. You have "+petals+" of 5, dear."}]) }
+    else if(m<3)say([{name:"Elder Mira",text:"Falls, oak, gate — the order it blooms. The shrine waits on the eastern hill."}]);
+    else say([{name:"Elder Mira",text:"The Skiffin is fueled and impatient. The Sanctum next, explorer — and mind the dark."}]) }
+  if(id==="lio"){ const m=mainStage("sanctum"), s=P.quests.side.sanctum;
+    const lit=["br-s1","br-s2","br-s3"].filter(b=>P.obj["sanctum:"+b]&&P.obj["sanctum:"+b].lit).length;
+    if(m===0){ say([{name:"Warden Lio",text:"A living explorer. The Sanctum has had only crystals for company a long while. I am Lio, its last warden."},
+      {name:"Warden Lio",text:"Below sleeps the beam that opens our deep door. Bend it twice — the warden's log in the journal ledge remembers how. And light my three braziers while you wander; the dark is less rude with company."}],
+      ()=>{ P.quests.main.sanctum=1; P.quests.side.sanctum=1; AU.sfx("quest"); toast("🎯 New quests: bend the beam · light 3 braziers"); updateQuestChip(); saveGame() }) }
+    else if(s===1&&lit>=3){ say([{name:"Warden Lio",text:"Three flames. The Sanctum breathes easier. Take these, with a warden's thanks."}],
+      ()=>{ P.quests.side.sanctum=2; gainShards(12); giveXP(40); AU.sfx("quest"); toast("🔥 Side quest complete! +12 ◆, +40 XP","gold"); saveGame() }) }
+    else if(m===1)say([{name:"Warden Lio",text:"Rotate each crystal with B / E. The beam must climb once, then run home to the receptor. My log is on the ledge above, if you need it."}]);
+    else if(m===2)say([{name:"Warden Lio",text:"Beyond the beam door, the floor gives up pretending. Pulse, and the shy stones will show themselves — for a few breaths at a time."}]);
+    else say([{name:"Warden Lio",text:"The Storm Sail, then the Citadel. The Heart is real, explorer. I have heard it, on quiet nights, keeping time."}]) }
+  if(id==="captain"){ const s=P.quests.side.citadel, parts=countTaken("part","citadel");
+    if(s===0){ say([{name:"Ghost Captain Ansel",text:"Careful where you step, living one — the bridge has opinions. Captain Ansel, Stormwatch, deceased but punctual."},
+      {name:"Ghost Captain Ansel",text:"My Skiffin lost three parts when the storm took the citadel: her heart-bell, her storm-wheel, her sky-anchor. Bring them back to me and I'll see you rewarded. The dash shrine by the dock still works, by the way. You'll want it."}],
+      ()=>{ P.quests.side.citadel=1; AU.sfx("quest"); toast("⚓ Side quest: recover the Skiffin's 3 lost parts"); saveGame() }) }
+    else if(s===1){ if(parts>=3){ say([{name:"Ghost Captain Ansel",text:"Bell, wheel and anchor… she is whole again. A captain keeps his word, even this side of the clouds. Take these."}],
+        ()=>{ P.quests.side.citadel=2; gainShards(15); giveXP(50); AU.sfx("quest"); toast("⚓ Side quest complete! +15 ◆, +50 XP","gold"); saveGame() }) }
+      else say([{name:"Ghost Captain Ansel",text:"You carry "+parts+" of her 3 lost parts. One rides the broken bridge, if memory serves."}]) }
+    else say([{name:"Ghost Captain Ansel",text:"Bell, banner, blade, crown, heart. Mind the gusts — the storm cheats."}]) } }
+function dockInteract(){ const id=P.island;
+  if(id==="meadow"&&mainStage("meadow")===3){ P.unlocked.sanctum=true; P.quests.main.meadow=4; giveXP(30); AU.sfx("quest");
+    toast("🎉 Meadow restored! The Skiffin can now sail to the Crystal Sanctum.","gold"); updateQuestChip(); saveGame() }
+  if(id==="sanctum"&&mainStage("sanctum")===3&&!P.stormSail){
+    if(P.shards>=25){ P.shards-=25; P.stormSail=true; P.unlocked.citadel=true; P.quests.main.sanctum=4; giveXP(30); AU.sfx("quest");
+      toast("🎉 Storm Sail fitted (25 ◆)! Stormwatch Citadel unlocked.","gold"); updateQuestChip(); updateHUD(); saveGame() }
+    else { toast("⛵ The Storm Sail costs 25 ◆ — you carry "+P.shards+" ◆. Shards glint on every ledge."); AU.sfx("wrong"); return } }
+  openScreen("map") }
+function travelTo(id){ if(id===P.island){ openScreen(null); return }
+  $("fade").style.opacity="1"; AU.sfx("gate");
+  setTimeout(()=>{ loadIsland(id); openScreen(null); $("fade").style.opacity="0";
+    toast("⛵ The Skiffin sails to "+ISLAND_INFO[id].name); updateQuestChip() },540) }
+</script>
+<script>
+/* ================= UI & SCREENS ================= */
+const SCREENS=["title","map","journal","bag","how","settings","pause","ending"];
+function hideScreens(){ for(const s of SCREENS)$("screen-"+s).classList.remove("on") }
+function openScreen(name){ uiOpen=name; hideScreens();
+  if(name)$("screen-"+name).classList.add("on");
+  if(name==="map")renderMap(); if(name==="journal")renderJournal(); if(name==="bag")renderBag();
+  if(name==="settings")renderSettings(); if(name==="title")renderTitle();
+  const inGame=playing&&!name; $("hud").classList.toggle("on",playing);
+  $("touch").classList.toggle("on",inGame&&(window.matchMedia("(pointer:coarse)").matches||"ontouchstart"in window));
+  if(!name&&playing)updateQuestChip() }
+function updateHUD(){ $("hearts").textContent="♥".repeat(Math.max(0,PL.hearts))+"♡".repeat(Math.max(0,3-PL.hearts));
+  $("hud-shards").textContent=P.shards; $("hud-lvl").textContent=level();
+  $("xpbar").firstElementChild.style.width=(xpInto()/120*100)+"%" }
+function refreshAbilityBtns(){ $("btn-dash").classList.toggle("off",!hasAb("dash")); $("btn-pulse").classList.toggle("off",!hasAb("pulse")) }
+function renderTitle(){ $("wallet-title").innerHTML=
+  `<span class="wchip">◆ <b>${P.shards}</b> shards</span><span class="wchip">⭐ Lv <b>${level()}</b></span>`+
+  ["meadow","sanctum","citadel"].map(id=>`<span class="wchip">${ISLAND_INFO[id].ic} ${islandPct(id)}%</span>`).join("");
+  $("btn-play").textContent=P.started?"▶ Continue Exploring":"▶ Begin the Adventure" }
+function renderMap(){ $("map-body").innerHTML=["meadow","sanctum","citadel"].map(id=>{ const un=P.unlocked[id], cur=P.island===id;
+    return `<div class="irow${un?"":" locked"}"><div class="ic">${ISLAND_INFO[id].ic}</div><div class="inf"><b>${ISLAND_INFO[id].name}</b> ${cur?"· you are here":""}
+      <span class="sub">${un?ISLAND_INFO[id].ds:"Locked — "+(id==="sanctum"?"restore the Meadow and board the Skiffin":"fit the Storm Sail at the Sanctum dock (25 ◆)")}</span>
+      <span class="pbar"><i style="width:${islandPct(id)}%"></i></span></div>
+      <div class="go">${cur?'<span class="wchip">Here</span>':un?`<button class="btn small primary" data-travel="${id}">⛵ Sail</button>`:'<span class="wchip">🔒</span>'}</div></div>` }).join("");
+  $("map-body").querySelectorAll("[data-travel]").forEach(b=>b.addEventListener("click",()=>{ AU.sfx("click"); travelTo(b.dataset.travel) })) }
+function renderJournal(){ const mainName={meadow:"Restore the Meadow Light",sanctum:"Wake the Sanctum Beam",citadel:"Take the Sky Heart"};
+  const sideName={meadow:"Mira's Sunpetals",sanctum:"Lio's Braziers",citadel:"The Captain's Skiffin"};
+  let h="";
+  for(const id of ["meadow","sanctum","citadel"]){ const un=P.unlocked[id], ms=mainStage(id);
+    h+=`<div class="qrow${ms>=4?" done":""}"><b>${ISLAND_INFO[id].ic} ${mainName[id]}</b> <span class="rw">${ms>=4?"✓ complete":"main quest"}</span>
+      <span class="sub">${un?({meadow:["Speak with Elder Mira","Wake runes: Falls → Oak → Gate","Claim the shrine blessing","Board the airship","Complete"],sanctum:["Speak with Warden Lio","Bend the beam to the receptor","Claim Glide at the far shrine","Buy the Storm Sail (25 ◆)","Complete"],citadel:["Claim Wind Dash","Cross the broken bridge","Sound the 5 runes in order","Take the Sky Heart","Complete"]}[id][Math.min(ms,4)]):"🔒 Island not yet reached"}</span></div>`;
+    const ss=P.quests.side[id]; const st=sideText(id);
+    if(ss>0)h+=`<div class="qrow${ss>=2?" done":""}"><b>${sideName[id]}</b> <span class="rw">${ss>=2?"✓ complete":"side quest"}</span><span class="sub">${st||"In progress"}</span></div>` }
+  $("journal-body").innerHTML=h }
+function renderBag(){ $("ability-grid").innerHTML=Object.keys(ABILITY_INFO).map(a=>{ const has=hasAb(a), inf=ABILITY_INFO[a];
+    return `<div class="acell${has?"":" locked"}"><div class="ic">${has?inf.ic:"❔"}</div><div class="nm">${has?inf.name:"Undiscovered"}</div><div class="ds">${has?inf.ds:"A blessing sleeps at a shrine somewhere."}</div></div>` }).join("");
+  $("artifact-grid").innerHTML=Object.keys(ARTIFACTS).map(a=>{ const has=P.artifacts.includes(a), inf=ARTIFACTS[a];
+    return `<div class="acell${has?"":" locked"}"><div class="ic">${has?inf.ic:"❔"}</div><div class="nm">${has?inf.name:"Unknown Artifact"}</div><div class="ds">${has?inf.ds:"Still lost to the sky."}</div></div>` }).join("");
+  $("lore-list").innerHTML=Object.keys(JOURNALS).map(j=>{ const has=P.journals.includes(j);
+    return `<div class="qrow" ${has?`data-lore="${j}" style="cursor:pointer"`:'style="opacity:.5"'}><b>📖 ${has?JOURNALS[j].title:"An unfound journal"}</b><span class="sub">${has?"Tap to read again":"Hidden somewhere in the sky…"}</span></div>` }).join("");
+  $("lore-list").querySelectorAll("[data-lore]").forEach(el=>el.addEventListener("click",()=>{ openScreen(null);
+    say([{name:"📖 "+JOURNALS[el.dataset.lore].title,text:JOURNALS[el.dataset.lore].text}]) })) }
+function renderSettings(){ $("seg-gfx").querySelectorAll("button").forEach(b=>b.classList.toggle("sel",b.dataset.g===settings.gfx));
+  $("sw-music").classList.toggle("on",settings.music); $("sw-mute").classList.toggle("on",settings.mute); $("rg-sfx").value=settings.sfx }
+$("seg-gfx").querySelectorAll("button").forEach(b=>b.addEventListener("click",()=>{ settings.gfx=b.dataset.g; saveSettings(); resize(); renderSettings(); AU.sfx("click") }));
+$("sw-music").addEventListener("click",()=>{ settings.music=!settings.music; saveSettings(); renderSettings(); if(settings.music&&AU.ctx)AU.music(); AU.sfx("click") });
+$("sw-mute").addEventListener("click",()=>{ settings.mute=!settings.mute; saveSettings(); AU.setMute(settings.mute); renderSettings();
+  $("btn-sound").textContent=settings.mute?"🔇":"🔊"; if(settings.music&&AU.ctx&&!settings.mute)AU.music() });
+$("rg-sfx").addEventListener("input",e=>{ settings.sfx=+e.target.value; saveSettings() });
+let wipeArm=false;
+$("btn-wipe").addEventListener("click",()=>{ if(!wipeArm){ wipeArm=true; $("btn-wipe").textContent="Tap again to ERASE"; setTimeout(()=>{wipeArm=false;$("btn-wipe").textContent="Erase"},2600); return }
+  localStorage.removeItem(SAVE_KEY); P=freshSave(); loadIsland("meadow"); wipeArm=false; $("btn-wipe").textContent="Erase";
+  toast("Progress erased. A new sky awaits."); renderSettings() });
+/* nav wiring */
+$("btn-play").addEventListener("click",()=>{ AU.init(); AU.sfx("click"); P.started=true; playing=true; saveGame();
+  loadIsland(P.island); openScreen(null); refreshAbilityBtns();
+  toast("🏝️ "+ISLAND_INFO[P.island].name+" — "+objectiveText()) });
+let newArm=false;
+$("btn-newgame").addEventListener("click",()=>{ if(P.started&&!newArm){ newArm=true; $("btn-newgame").textContent="⚠️ Tap again — erase & restart"; setTimeout(()=>{newArm=false;$("btn-newgame").textContent="✦ New Adventure"},2800); return }
+  localStorage.removeItem(SAVE_KEY); P=freshSave(); P.started=true; playing=true; newArm=false; $("btn-newgame").textContent="✦ New Adventure";
+  loadIsland("meadow"); openScreen(null); refreshAbilityBtns(); AU.sfx("quest"); toast("🏝️ Whispering Meadow — speak with Elder Mira") });
+$("btn-how").addEventListener("click",()=>openScreen("how"));
+$("btn-how-back").addEventListener("click",()=>openScreen(playing?null:"title"));
+$("btn-settings").addEventListener("click",()=>openScreen("settings"));
+$("btn-settings-back").addEventListener("click",()=>{ const dest=pauseReturn?"pause":(playing?null:"title"); pauseReturn=false; openScreen(dest) });
+let pauseReturn=false;
+$("btn-pause-settings").addEventListener("click",()=>{ pauseReturn=true; openScreen("settings") });
+$("btn-map").addEventListener("click",()=>{ AU.sfx("click"); openScreen("map") });
+$("btn-journal").addEventListener("click",()=>{ AU.sfx("click"); openScreen("journal") });
+$("btn-bag").addEventListener("click",()=>{ AU.sfx("click"); openScreen("bag") });
+$("btn-map-back").addEventListener("click",()=>openScreen(playing?null:"title"));
+$("btn-journal-back").addEventListener("click",()=>openScreen(playing?null:"title"));
+$("btn-bag-back").addEventListener("click",()=>openScreen(playing?null:"title"));
+$("btn-sound").addEventListener("click",()=>{ settings.mute=!settings.mute; saveSettings(); AU.setMute(settings.mute);
+  $("btn-sound").textContent=settings.mute?"🔇":"🔊"; if(settings.music&&AU.ctx&&!settings.mute)AU.music() });
+function togglePause(){ if(uiOpen==="pause")openScreen(null);
+  else if(!uiOpen){ $("pause-info").textContent=ISLAND_INFO[P.island].name+" · Lv "+level()+" · "+P.shards+" ◆ · "+islandPct(P.island)+"% explored"; openScreen("pause") } }
+$("btn-pause").addEventListener("click",()=>togglePause());
+$("btn-resume").addEventListener("click",()=>openScreen(null));
+$("btn-quit-title").addEventListener("click",()=>{ playing=false; openScreen("title"); $("hud").classList.remove("on"); $("touch").classList.remove("on") });
+function showEnding(){ $("ending-text").textContent="You lift the Sky Heart from its pedestal, and the citadel's storm… exhales. Far below, bells begin to ring on islands that have been silent for a hundred years. The Sky Kingdom was never destroyed, explorer. It was waiting for someone to come and listen.";
+  $("ending-stats").innerHTML=`<span class="wchip">⭐ Lv <b>${level()}</b></span><span class="wchip">◆ <b>${P.shards}</b></span><span class="wchip">🏺 <b>${P.artifacts.length} / 6</b> artifacts</span><span class="wchip">📖 <b>${P.journals.length} / 6</b> journals</span>`;
+  openScreen("ending"); AU.sfx("solve") }
+$("btn-ending-continue").addEventListener("click",()=>openScreen(null));
+</script>
+<script>
+/* ================= RENDERING ================= */
+function srand(seed){ let a=seed>>>0; return()=>{ a|=0; a=(a+0x6D2B79F5)|0; let t=Math.imul(a^(a>>>15),1|a); t=(t+Math.imul(t^(t>>>7),61|t))^t; return((t^(t>>>14))>>>0)/4294967296 } }
+function rr(x,y,w,h,r){ ctx.beginPath(); ctx.roundRect(x,y,w,h,r) }
+function drawExplorer(x,y,o){ // x,y = feet center
+  const run=o.run||0, air=o.air||false, glide=o.glide||false, face=o.face||1;
+  ctx.save(); ctx.translate(x,y); ctx.scale(face,1); if(o.alpha!==undefined)ctx.globalAlpha=o.alpha;
+  if(glide){ ctx.fillStyle=o.cloak; ctx.beginPath(); ctx.moveTo(-6,-34); ctx.lineTo(-30,-16); ctx.lineTo(-12,-8); ctx.lineTo(0,-14); ctx.lineTo(12,-8); ctx.lineTo(30,-16); ctx.lineTo(6,-34); ctx.closePath(); ctx.fill() }
+  // legs
+  ctx.strokeStyle="#4A3B31"; ctx.lineWidth=5; ctx.lineCap="round";
+  const lp=air?0.5:Math.sin(run)*0.55;
+  ctx.beginPath(); ctx.moveTo(-3,-16); ctx.lineTo(-3+lp*9,air?-4:-1-Math.max(0,lp)*3); ctx.stroke();
+  ctx.beginPath(); ctx.moveTo(3,-16); ctx.lineTo(3-lp*9,air?-6:-1-Math.max(0,-lp)*3); ctx.stroke();
+  // cloak back
+  ctx.fillStyle=o.cloak; ctx.beginPath(); ctx.moveTo(-9,-38); ctx.quadraticCurveTo(-13,-14,-8,-10); ctx.lineTo(2,-12); ctx.lineTo(4,-38); ctx.closePath(); ctx.fill();
+  // body tunic
+  ctx.fillStyle=o.tunic; rr(-8,-38,16,23,6); ctx.fill();
+  // scarf
+  ctx.fillStyle=o.scarf; ctx.fillRect(-8,-39,16,5);
+  ctx.beginPath(); ctx.moveTo(-8,-36); ctx.quadraticCurveTo(-16,-30+Math.sin(timeNow*3+(o.ph||0))*2,-15,-22); ctx.lineTo(-7,-24); ctx.closePath(); ctx.fill();
+  // head
+  ctx.fillStyle=o.skin; ctx.beginPath(); ctx.arc(1,-46,8.5,0,TAU); ctx.fill();
+  // hair
+  ctx.fillStyle=o.hair; ctx.beginPath(); ctx.arc(0,-48.5,8.5,Math.PI*0.95,Math.PI*2.02); ctx.quadraticCurveTo(9,-44,8,-41); ctx.lineTo(2,-44); ctx.closePath(); ctx.fill();
+  if(o.hat){ ctx.fillStyle=o.hat; ctx.fillRect(-10,-56,21,4); rr(-6,-64,13,9,3); ctx.fill() }
+  // eye
+  ctx.fillStyle="#2C4A4A"; ctx.fillRect(5.5,-47,2.2,3);
+  ctx.restore() }
+function draw(){ ctx.setTransform(DPR,0,0,DPR,0,0);
+  const theme=W?W.def.theme:"meadow";
+  const skyCols={meadow:["#79B9E8","#BDE3EE","#FFF3D6"],sanctum:["#3E7E8C","#79B8AE","#D8EBC8"],storm:["#5E748C","#93A9BF","#C9D6DE"]}[theme];
+  const g=ctx.createLinearGradient(0,0,0,VH); g.addColorStop(0,skyCols[0]); g.addColorStop(0.62,skyCols[1]); g.addColorStop(1,skyCols[2]);
+  ctx.fillStyle=g; ctx.fillRect(0,0,VW,VH);
+  if(!W){ return }
+  const cx=cam.x, cy=cam.y;
+  /* sun / moon glow */
+  ctx.fillStyle=theme==="sanctum"?"rgba(220,255,240,.5)":"rgba(255,246,200,.65)";
+  ctx.beginPath(); ctx.arc(VW*0.8-cx*0.05,86-cy*0.05,theme==="storm"?34:46,0,TAU); ctx.fill();
+  /* distant isles (parallax .22) */
+  const sr=srand(W.def.seed);
+  ctx.fillStyle=theme==="storm"?"rgba(94,116,140,.5)":"rgba(110,160,170,.42)";
+  for(let i=0;i<7;i++){ const ix=sr()*W.def.w*0.24, iy=60+sr()*300, iw=90+sr()*190;
+    const sx=ix-cx*0.22, sy=iy-cy*0.1; if(sx+iw<-60||sx>VW+60)continue;
+    ctx.beginPath(); ctx.moveTo(sx,sy); ctx.lineTo(sx+iw,sy); ctx.lineTo(sx+iw*0.72,sy+26); ctx.lineTo(sx+iw*0.4,sy+38); ctx.lineTo(sx+iw*0.2,sy+24); ctx.closePath(); ctx.fill() }
+  /* cloud layers */
+  const drawClouds=(f,alpha,spd,scale)=>{ ctx.fillStyle=`rgba(255,255,255,${alpha})`;
+    for(let i=0;i<9;i++){ const base=(i*337+ (f*1000))% (VW+340); const xx=((base - cx*f + timeNow*spd)%(VW+340)+(VW+340))%(VW+340)-170;
+      const yy=(i*83)%Math.max(120,VH*0.6)+((i*37)%40)-cy*f*0.4; const s=scale*(0.7+((i*29)%50)/60);
+      ctx.beginPath(); ctx.ellipse(xx,yy,52*s,17*s,0,0,TAU); ctx.ellipse(xx+34*s,yy+4*s,38*s,13*s,0,0,TAU); ctx.ellipse(xx-36*s,yy+5*s,34*s,12*s,0,0,TAU); ctx.fill() } };
+  drawClouds(0.35,0.5,2.2,1); drawClouds(0.6,0.75,4.5,1.35);
+  ctx.save(); ctx.translate(-cx,-cy);
+  /* waterfalls */
+  for(const fx of W.def.falls){ const grd=ctx.createLinearGradient(fx,0,fx+16,0);
+    grd.addColorStop(0,"rgba(190,230,250,0)"); grd.addColorStop(0.5,"rgba(215,242,255,.85)"); grd.addColorStop(1,"rgba(190,230,250,0)");
+    ctx.fillStyle=grd; const wob=Math.sin(timeNow*7+fx)*2;
+    ctx.fillRect(fx-9+wob*0.2,548,18,cy+VH+80);
+    ctx.fillStyle="rgba(255,255,255,.75)";
+    for(let i=0;i<4;i++){ const yy=560+((timeNow*260+i*130)%(VH+240)); ctx.fillRect(fx-6+((i*7)%9),yy,3.4,26) }
+    ctx.beginPath(); ctx.ellipse(fx,cy+VH-30,30,9,0,0,TAU); ctx.fillStyle="rgba(255,255,255,.35)"; ctx.fill() }
+  /* platforms */
+  for(const p of W.plats){ const px=p.cx!==undefined?p.cx:p.x, py=p.cy!==undefined?p.cy:p.y;
+    if(px+p.w<cx-60||px>cx+VW+60)continue;
+    if(p.k==="g"){ const grd=ctx.createLinearGradient(0,py,0,py+150); const dirt={meadow:"#B08968",sanctum:"#5E7A72",storm:"#6E6259"}[theme];
+      grd.addColorStop(0,dirt); grd.addColorStop(1,"rgba(90,70,60,.0)");
+      ctx.fillStyle=grd; rr(px,py,p.w,Math.min(p.h,cy+VH-py+80),14); ctx.fill();
+      ctx.fillStyle={meadow:"#8FCB8E",sanctum:"#6FBFA8",storm:"#7FA88B"}[theme]; rr(px,py,p.w,17,8); ctx.fill();
+      ctx.fillStyle="rgba(255,255,255,.25)"; rr(px,py,p.w,5,3); ctx.fill();
+      const r2=srand((px*7+py)|0); ctx.fillStyle="rgba(70,50,40,.18)";
+      for(let i=0;i<p.w/90;i++){ ctx.beginPath(); ctx.ellipse(px+20+r2()*(p.w-40),py+34+r2()*70,7+r2()*9,4+r2()*4,0,0,TAU); ctx.fill() } }
+    else if(p.k==="r"){ ctx.fillStyle="#9AA5B1"; rr(px,py,p.w,p.h,7); ctx.fill(); ctx.fillStyle="#B9C4CE"; rr(px,py,p.w,8,4); ctx.fill();
+      ctx.strokeStyle="rgba(70,80,95,.4)"; ctx.lineWidth=1.6; ctx.beginPath(); ctx.moveTo(px+8,py+p.h-6); ctx.lineTo(px+p.w*0.4,py+8); ctx.lineTo(px+p.w-10,py+p.h-4); ctx.stroke() }
+    else if(p.k==="ow"||p.k==="mv"){
+      ctx.fillStyle=p.k==="mv"?"#9FB4C8":"#B08968"; rr(px,py,p.w,13,6); ctx.fill();
+      ctx.fillStyle=p.k==="mv"?"#C9A7EB":"#8FCB8E"; rr(px,py-3,p.w,7,4); ctx.fill();
+      if(p.k==="mv"){ ctx.strokeStyle="rgba(255,255,255,.4)"; ctx.setLineDash([4,7]); ctx.beginPath(); ctx.moveTo(p.x+p.w/2,p.y+8); ctx.lineTo(p.x2+p.w/2,p.y2+8); ctx.stroke(); ctx.setLineDash([]) } }
+    else if(p.k==="cl"){ if(p.gone>0){ if(p.gone<0.35){ ctx.fillStyle="rgba(176,137,104,.3)"; rr(px,py,p.w,10,5); ctx.fill() } }
+      else { const sh=p.shake>0.06?Math.sin(timeNow*70)*1.6:0; ctx.fillStyle="#B08968"; rr(px+sh,py,p.w,11,5); ctx.fill();
+        ctx.strokeStyle="rgba(70,50,40,.55)"; ctx.lineWidth=1.4; ctx.beginPath(); ctx.moveTo(px+sh+p.w*0.3,py+1); ctx.lineTo(px+sh+p.w*0.45,py+10); ctx.moveTo(px+sh+p.w*0.65,py+1); ctx.lineTo(px+sh+p.w*0.55,py+10); ctx.stroke() } }
+    else if(p.k==="pp"){ if(p.on>0){ ctx.globalAlpha=clamp(p.on,0,1)*0.92; ctx.fillStyle="#8FD8D0"; rr(px,py,p.w,12,6); ctx.fill();
+        ctx.fillStyle="#D8FFF5"; rr(px,py,p.w,4,3); ctx.fill(); ctx.globalAlpha=1 }
+      else { ctx.strokeStyle="rgba(160,240,225,.4)"; ctx.setLineDash([5,6]); ctx.lineWidth=1.6; rr(px,py,p.w,12,6); ctx.stroke(); ctx.setLineDash([]);
+        if(Math.random()<0.02)burst(px+Math.random()*p.w,py,1,"#A0F0E1") } } }
+  /* doors */
+  for(const d of W.doors){ const oy=d.open*d.h*0.94; ctx.fillStyle="#7E8FA3"; rr(d.x,d.y-oy,d.w,d.h,6); ctx.fill();
+    ctx.fillStyle="#93A7BC"; rr(d.x+4,d.y-oy+6,d.w-8,d.h-12,4); ctx.fill();
+    ctx.fillStyle=doorTarget(d)?"#A8D8B9":"#C9A7EB"; ctx.beginPath(); ctx.arc(d.x+d.w/2,d.y-oy+d.h/2,6,0,TAU); ctx.fill() }
+  /* objects */
+  for(const o of W.objs)drawObject(o);
+  /* beam */
+  if(W.beamSegs){ ctx.save(); ctx.strokeStyle=W.beamSolved?"rgba(160,255,230,.95)":"rgba(160,220,255,.75)"; ctx.lineWidth=3.4; ctx.shadowColor="#7FE8D8"; ctx.shadowBlur=12;
+    ctx.beginPath(); for(const s of W.beamSegs){ ctx.moveTo(s[0],s[1]); ctx.lineTo(s[2],s[3]) } ctx.stroke(); ctx.restore() }
+  /* gust streaks */
+  if(gustPush!==0&&W.def.gusts){ ctx.strokeStyle="rgba(255,255,255,.55)"; ctx.lineWidth=2;
+    for(const gz of W.def.gusts){ if(PL.x>gz.x0-60&&PL.x<gz.x1){ for(let i=0;i<4;i++){ const yy=PL.y-20+i*22+Math.sin(timeNow*9+i)*4;
+      const xx=PL.x+((timeNow*420+i*90)%180)*(gustPush>0?1:-1)-60; ctx.beginPath(); ctx.moveTo(xx,yy); ctx.lineTo(xx+(gustPush>0?34:-34),yy); ctx.stroke() } } } }
+  /* player ghosts + player */
+  for(const gh of PL.ghosts)drawExplorer(gh.x+15,gh.y+44,{cloak:"#7FC8BC",tunic:"#FFF7EA",skin:"#F6C79B",hair:"#5B4636",scarf:"#A8D8B9",face:gh.face,alpha:gh.life*0.9,run:0,air:true});
+  const gliding=hasAb("glide")&&input.jumpHeld&&PL.vy>40&&!PL.ground&&PL.dashT<=0;
+  if(!(PL.invuln>0&&Math.floor(timeNow*14)%2===0))
+    drawExplorer(PL.x+15,PL.y+44,{cloak:"#3E9C8E",tunic:"#FFF3DC",skin:"#F6C79B",hair:"#5B4636",scarf:"#F2C14E",face:PL.face,run:PL.animT,air:!PL.ground,glide:gliding});
+  if(PL.pulseRing>=0){ const r=PL.pulseRing*300; ctx.strokeStyle=`rgba(160,240,225,${0.75*(1-PL.pulseRing/1.4)})`; ctx.lineWidth=3.4;
+    ctx.beginPath(); ctx.arc(PL.x+15,PL.y+20,r,0,TAU); ctx.stroke() }
+  /* particles */
+  for(const p of particles){ const a=1-p.t/p.life; ctx.globalAlpha=a;
+    if(p.kind==="rain"){ ctx.strokeStyle=p.color; ctx.lineWidth=p.size*0.7; ctx.beginPath(); ctx.moveTo(p.x,p.y); ctx.lineTo(p.x-4,p.y+13); ctx.stroke() }
+    else { ctx.fillStyle=p.color; ctx.beginPath(); ctx.arc(p.x,p.y,p.size,0,TAU); ctx.fill() } }
+  ctx.globalAlpha=1; ctx.restore();
+  /* bottom clouds sea */
+  ctx.fillStyle="rgba(255,255,255,.5)"; const seaY=VH-26+Math.sin(timeNow*0.8)*4;
+  ctx.beginPath(); ctx.moveTo(0,VH); for(let x=0;x<=VW;x+=46)ctx.quadraticCurveTo(x+23,seaY-13,x+46,seaY); ctx.lineTo(VW,VH); ctx.closePath(); ctx.fill();
+  /* storm lightning */
+  if(theme==="storm"){ if(Math.random()<0.004&&playing){ flashLightning() } if(lightningT>0){ ctx.fillStyle=`rgba(240,246,255,${lightningT*0.5})`; ctx.fillRect(0,0,VW,VH); lightningT-=0.06 } }
+}
+let lightningT=0;
+function flashLightning(){ lightningT=1; setTimeout(()=>{lightningT=0.7},70); AU.sfx("thunder") }
+function drawObject(o){ if(o.taken)return; const bob=Math.sin(timeNow*2.4+o.x)*3;
+  const cx=cam.x, cy2=cam.y; if(o.x<cx-90||o.x>cx+VW+90)return;
+  switch(o.t){
+    case "shard": { const sx=o.x+10, sy=o.y-16+bob; ctx.save(); ctx.translate(sx,sy); ctx.rotate(timeNow*1.8+o.x);
+      ctx.fillStyle="#F2C14E"; ctx.beginPath(); ctx.moveTo(0,-10); ctx.lineTo(6.5,0); ctx.lineTo(0,10); ctx.lineTo(-6.5,0); ctx.closePath(); ctx.fill();
+      ctx.fillStyle="#FFE9A8"; ctx.beginPath(); ctx.moveTo(0,-6); ctx.lineTo(3.6,0); ctx.lineTo(0,6); ctx.lineTo(-3.6,0); ctx.closePath(); ctx.fill(); ctx.restore(); break }
+    case "petal": ctx.font="21px serif"; ctx.fillText("🌺",o.x+4,o.y-8+bob); break;
+    case "part": { const idx=W.objs.filter(q=>q.t==="part").indexOf(o); ctx.font="24px serif"; ctx.fillText(["🔔","⚙️","⚓"][idx%3],o.x+3,o.y-6+bob); break }
+    case "journal": ctx.font="23px serif"; ctx.fillText("📖",o.x+3,o.y-6+bob);
+      ctx.fillStyle="rgba(255,233,168,.35)"; ctx.beginPath(); ctx.arc(o.x+15,o.y-14+bob,17+Math.sin(timeNow*3)*2.4,0,TAU); ctx.fill(); break;
+    case "artifact": { const inf=ARTIFACTS[o.id]; ctx.fillStyle="#8E9DAE"; rr(o.x-2,o.y-12,38,12,3); ctx.fill();
+      ctx.fillStyle="rgba(201,167,235,.3)"; ctx.beginPath(); ctx.arc(o.x+17,o.y-26+bob,20+Math.sin(timeNow*2.6)*3,0,TAU); ctx.fill();
+      ctx.font="27px serif"; ctx.fillText(inf.ic,o.x+3,o.y-16+bob); break }
+    case "chest": { const open=P.chests[o.id]; ctx.fillStyle=open?"#8A6B4F":"#A87F57"; rr(o.x-4,o.y-22,42,22,4); ctx.fill();
+      ctx.fillStyle=open?"#6E5540":"#C49A68"; if(open){ ctx.save(); ctx.translate(o.x-4,o.y-22); ctx.rotate(-0.7); rr(0,-10,42,11,4); ctx.fill(); ctx.restore() }
+      else { rr(o.x-4,o.y-32,42,12,4); ctx.fill() }
+      ctx.fillStyle="#F2C14E"; ctx.fillRect(o.x+13,o.y-26,7,10); break }
+    case "flag": { const active=P.flags[P.island]===o.id; ctx.fillStyle="#7A6A58"; ctx.fillRect(o.x+8,o.y-64,4,64);
+      ctx.fillStyle=active?"#7FC8BC":"#C9BBA8"; const wv=Math.sin(timeNow*5+o.x)*3;
+      ctx.beginPath(); ctx.moveTo(o.x+12,o.y-64); ctx.lineTo(o.x+34,o.y-57+wv); ctx.lineTo(o.x+12,o.y-49); ctx.closePath(); ctx.fill(); break }
+    case "sign": ctx.fillStyle="#8A6B4F"; ctx.fillRect(o.x+11,o.y-30,5,30); ctx.fillStyle="#C49A68"; rr(o.x-6,o.y-46,40,20,4); ctx.fill();
+      ctx.fillStyle="#5F4632"; ctx.font="bold 12px sans-serif"; ctx.fillText("?",o.x+10,o.y-32); break;
+    case "npc": { const cfgs={ mira:{cloak:"#7BAE7F",tunic:"#FFF7EA",skin:"#E8B48C",hair:"#EDEAE2",scarf:"#A8D8B9"},
+        lio:{cloak:"#2E7D74",tunic:"#DFF3EC",skin:"#C98E64",hair:"#263238",scarf:"#7FC8BC"},
+        captain:{cloak:"rgba(168,212,240,.75)",tunic:"rgba(255,247,234,.75)",skin:"rgba(240,248,255,.85)",hair:"#DCE9F2",scarf:"#A8D4F0",hat:"#3E5A74"} };
+      const c=cfgs[o.id]||cfgs.mira; const yy=o.y+Math.sin(timeNow*1.8+o.x)*1.6;
+      drawExplorer(o.x+16,yy,{...c,face:-1,run:0,ph:o.x});
+      ctx.font="bold 11.5px sans-serif"; ctx.textAlign="center"; ctx.fillStyle="rgba(44,74,74,.85)";
+      ctx.fillText(o.name,o.x+16,o.y-72); ctx.textAlign="left";
+      if(o.id==="captain"){ ctx.fillStyle="rgba(200,230,250,.16)"; ctx.beginPath(); ctx.arc(o.x+16,o.y-30,30,0,TAU); ctx.fill() } break }
+    case "shrine": { const has=hasAb(o.ability); ctx.fillStyle="#8E9DAE"; rr(o.x-14,o.y-58,62,58,7); ctx.fill();
+      ctx.fillStyle="#A9BACA"; rr(o.x-14,o.y-58,62,10,5); ctx.fill();
+      ctx.globalAlpha=has?0.45:1; ctx.font="27px serif"; ctx.fillText(ABILITY_INFO[o.ability].ic,o.x+3,o.y-22+bob);
+      if(!has){ ctx.fillStyle="rgba(201,167,235,.32)"; ctx.beginPath(); ctx.arc(o.x+17,o.y-30+bob,21+Math.sin(timeNow*2.6)*3,0,TAU); ctx.fill() } ctx.globalAlpha=1; break }
+    case "rune": { const lit=o.lit; ctx.fillStyle=lit?"#7FC8BC":"#93A5B5"; ctx.beginPath(); ctx.ellipse(o.x+16,o.y-4,21,7.5,0,0,TAU); ctx.fill();
+      ctx.strokeStyle=lit?"#D8FFF5":"#C7D3DE"; ctx.lineWidth=2; ctx.beginPath(); ctx.ellipse(o.x+16,o.y-4,12,4.4,0,0,TAU); ctx.stroke();
+      if(lit&&Math.random()<0.05)burst(o.x+16,o.y-8,1,"#A0F0E1"); break }
+    case "lever": { ctx.fillStyle="#7A6A58"; rr(o.x+2,o.y-12,28,12,3); ctx.fill();
+      ctx.strokeStyle="#5F4632"; ctx.lineWidth=4.4; ctx.beginPath(); ctx.moveTo(o.x+16,o.y-10);
+      ctx.lineTo(o.x+16+(o.lit?13:-13),o.y-32); ctx.stroke();
+      ctx.fillStyle=o.lit?"#7FC8BC":"#F27D93"; ctx.beginPath(); ctx.arc(o.x+16+(o.lit?13:-13),o.y-34,5.6,0,TAU); ctx.fill(); break }
+    case "plate": ctx.fillStyle=o.on?"#7FC8BC":"#A87F57"; rr(o.x-2,o.y-(o.on?3:7),58,7,3); ctx.fill(); break;
+    case "crate": ctx.fillStyle="#B08968"; rr(o.x,o.y-38,38,38,4); ctx.fill(); ctx.strokeStyle="#7A5C3E"; ctx.lineWidth=2.6; rr(o.x,o.y-38,38,38,4); ctx.stroke();
+      ctx.beginPath(); ctx.moveTo(o.x,o.y-38); ctx.lineTo(o.x+38,o.y); ctx.moveTo(o.x+38,o.y-38); ctx.lineTo(o.x,o.y); ctx.stroke(); break;
+    case "brazier": ctx.fillStyle="#5F6E7E"; rr(o.x,o.y-14,30,14,3); ctx.fill(); ctx.fillRect(o.x+12,o.y-24,6,11);
+      if(o.lit){ const f=Math.sin(timeNow*11+o.x)*2.4; ctx.fillStyle="#F6A8C1"; ctx.beginPath(); ctx.ellipse(o.x+15,o.y-30+f*0.4,6.4,10.5+f,0,0,TAU); ctx.fill();
+        ctx.fillStyle="#FFE9A8"; ctx.beginPath(); ctx.ellipse(o.x+15,o.y-27,3.4,6,0,0,TAU); ctx.fill() }
+      else { ctx.fillStyle="#8E9DAE"; ctx.beginPath(); ctx.ellipse(o.x+15,o.y-17,8,3.6,0,0,TAU); ctx.fill() } break;
+    case "emitter": ctx.fillStyle="#5E7A72"; rr(o.x+2,o.y-16,28,16,3); ctx.fill();
+      ctx.fillStyle="#A0F0E1"; ctx.save(); ctx.translate(o.x+32,o.y-36); ctx.rotate(Math.PI/4); ctx.fillRect(-8,-8,16,16); ctx.restore(); break;
+    case "crystal": { const st=o.state||0; const cols=["#B9C4CE","#A0F0E1","#F6A8C1","#5E748C"];
+      ctx.save(); ctx.translate(o.x,o.y); ctx.fillStyle=cols[st]; ctx.globalAlpha=0.92;
+      ctx.beginPath(); ctx.moveTo(0,-27); ctx.lineTo(15,0); ctx.lineTo(0,27); ctx.lineTo(-15,0); ctx.closePath(); ctx.fill();
+      ctx.fillStyle="rgba(255,255,255,.5)"; ctx.beginPath(); ctx.moveTo(0,-27); ctx.lineTo(7,0); ctx.lineTo(0,27); ctx.lineTo(-3,0); ctx.closePath(); ctx.fill();
+      ctx.globalAlpha=1; ctx.fillStyle="#2C4A4A"; ctx.font="bold 15px sans-serif"; ctx.textAlign="center";
+      ctx.fillText(["·","╱","╲","✕"][st],0,5.5); ctx.textAlign="left"; ctx.restore();
+      ctx.strokeStyle="rgba(160,240,225,.35)"; ctx.beginPath(); ctx.arc(o.x,o.y,32+Math.sin(timeNow*2.4)*3,0,TAU); ctx.stroke(); break }
+    case "receptor": ctx.fillStyle="#5E7A72"; rr(o.x-8,o.y-8,16,44,3); ctx.fill();
+      ctx.fillStyle=W.beamSolved?"#A0F0E1":"#8FD8D0"; ctx.save(); ctx.translate(o.x,o.y); ctx.rotate(Math.PI/4); ctx.fillRect(-9,-9,18,18); ctx.restore();
+      if(W.beamSolved){ ctx.fillStyle="rgba(160,255,230,.3)"; ctx.beginPath(); ctx.arc(o.x,o.y,24+Math.sin(timeNow*3)*3,0,TAU); ctx.fill() } break;
+    case "spikes": { const n=Math.floor((o.w||90)/17); ctx.fillStyle=W.def.theme==="storm"?"#8B7FB8":"#4FA8A0";
+      for(let i=0;i<n;i++){ ctx.beginPath(); ctx.moveTo(o.x+3+i*17,o.y); ctx.lineTo(o.x+11+i*17,o.y-17-((i*13)%7)); ctx.lineTo(o.x+19+i*17,o.y); ctx.closePath(); ctx.fill() } break }
+    case "dock": { ctx.fillStyle="#8A6B4F"; for(let i=0;i<5;i++)ctx.fillRect(o.x-16+i*17,o.y-4,14,7);
+      ctx.fillRect(o.x+58,o.y-64,5,64);
+      /* the Skiffin airship */
+      const by=o.y-96+Math.sin(timeNow*1.3)*4;
+      ctx.fillStyle="#FFF3DC"; ctx.beginPath(); ctx.ellipse(o.x+30,by,47,21,0,0,TAU); ctx.fill();
+      ctx.fillStyle="#7FC8BC"; ctx.beginPath(); ctx.ellipse(o.x+30,by,47,21,0,Math.PI*0.25,Math.PI*0.75); ctx.fill();
+      ctx.fillStyle="#4E8FC4"; ctx.beginPath(); ctx.ellipse(o.x+30,by,47,21,0,Math.PI*1.25,Math.PI*1.75); ctx.fill();
+      ctx.strokeStyle="#8A6B4F"; ctx.lineWidth=1.6; ctx.beginPath(); ctx.moveTo(o.x+2,by+13); ctx.lineTo(o.x+12,by+34); ctx.moveTo(o.x+58,by+13); ctx.lineTo(o.x+48,by+34); ctx.stroke();
+      ctx.fillStyle="#A87F57"; rr(o.x+6,by+32,48,13,5); ctx.fill(); ctx.fillStyle="#8A6B4F"; rr(o.x+6,by+32,48,5,3); ctx.fill();
+      const pr2=Math.sin(timeNow*22)*3; ctx.fillStyle="#5F6E7E"; ctx.fillRect(o.x+57,by+35+pr2*0.2,4,9); break }
+  } }
+</script>
+<script>
+/* ================= BOOT & LOOP ================= */
+loadIsland(P.island in ISLANDS?P.island:"meadow");
+openScreen("title"); $("btn-sound").textContent=settings.mute?"🔇":"🔊"; refreshAbilityBtns();
+function loop(ts){ requestAnimationFrame(loop); const dt=Math.min(0.05,(ts-lastTs)/1000||0.016); lastTs=ts;
+  if(playing&&!uiOpen&&!dlg)update(dt);
+  else { timeNow+=dt; for(const d of (W?W.doors:[]))d.open=clamp(d.open+(doorTarget(d)-d.open)*Math.min(1,dt*1.6),0,1);
+    for(const p of (W?W.plats:[])){ if(p.k!=="mv")continue; const L=Math.hypot(p.x2-p.x,p.y2-p.y)||1;
+      const ux=(p.x2-p.x)/L, uy=(p.y2-p.y)/L; let s=((timeNow*p.sp+(p.ph||0))%(2*L)); if(s<0)s+=2*L; const dd=s<L?s:2*L-s; p.cx=p.x+ux*dd; p.cy=p.y+uy*dd }
+    updateParticles(dt) }
+  draw() }
+requestAnimationFrame(loop);
+/* debug hooks for automated QA */
+window.SB={ get P(){return P}, get PL(){return PL}, get W(){return W}, get cam(){return cam},
+  loadIsland, travelTo, giveXP, gainShards, updateHUD,
+  setPos(x,y){ PL.x=x; PL.y=y; PL.vx=0; PL.vy=0 },
+  interact(){ if(W&&W.near)tryInteract() },
+  near(){ return W?W.near:null },
+  beam(){ return W?{segs:W.beamSegs,solved:W.beamSolved}:null },
+  objective(){ return objectiveText() },
+  gust(){ return gustPush },
+  pct(id){ return islandPct(id) },
+  start(){ if(!playing)$("btn-play").click() } };
+</script>
+</body>
+</html>
